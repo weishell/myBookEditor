@@ -94,7 +94,20 @@ export const DocBarProvider = ({ children }: { children: ReactNode }) => {
         return;
       }
 
-      const element = target.closest('[data-plugin-id]') as HTMLElement | null;
+      const hovered = target.closest('[data-plugin-id]') as HTMLElement | null;
+
+      // 提示块内部的子块不单独展示 DocBar：统一归属到所在提示块
+      // （提示块自身已有 DocBar 与类型图标面板，内部行无需重复展示）
+      const resolveDocBarElement = (el: HTMLElement | null): HTMLElement | null => {
+        if (!el) return null;
+        let parent = el.parentElement?.closest('[data-plugin-id]') as HTMLElement | null;
+        while (parent) {
+          if (parent.getAttribute('data-block-type') === BlockElementType.HINT_BLOCK) return parent;
+          parent = parent.parentElement?.closest('[data-plugin-id]') as HTMLElement | null;
+        }
+        return el;
+      };
+      const element = resolveDocBarElement(hovered);
 
       if (element) {
         // 同一元素且 DOM attrs 未变化：跳过刷新，避免无效 getBoundingClientRect；

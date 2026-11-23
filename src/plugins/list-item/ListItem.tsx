@@ -7,8 +7,13 @@ export const ListItem = ({
   attributes,
   children,
   pluginId,
+  element,
 }: RenderElementProps & { pluginId?: string }) => (
-  <ElementWrapper type={BlockElementType.LIST_ITEM} pluginId={pluginId}>
+  <ElementWrapper
+    type={BlockElementType.LIST_ITEM}
+    pluginId={pluginId}
+    attrs={(element as any)?.attrs}
+  >
     <li {...attributes} className={styles.item}>
       {children}
     </li>

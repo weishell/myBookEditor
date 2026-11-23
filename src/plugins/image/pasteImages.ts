@@ -179,7 +179,25 @@ const downloadToLibrary = async (
   return { path: remote.path, name: remote.originalName || name };
 };
 
-/** 上传落地后把 url 换成相对路径（失败就保持原地址，至少内容没丢） */
+/** 外链图无法落盘时，把图片块替换成「[图片]」文本，避免留下失效的裂图。
+ *  走 withoutSaving：撤销时仍按「粘贴」那一步回退，不会多出一次无感的替换步骤。 */
+const replaceImageWithPlaceholder = (editor: Editor, id: string): void => {
+  const path = findElementPathById(editor, id);
+  if (!path) return;
+  const placeholder = {
+    type: BlockElementType.PARAGRAPH,
+    id: `paste-${uuidv4()}`,
+    attrs: {},
+    children: [{ text: '[图片]' }],
+  } as unknown as Descendant;
+  const apply = () => {
+    Transforms.removeNodes(editor, { at: path, voids: true });
+    Transforms.insertNodes(editor, placeholder, { at: path });
+  };
+  HistoryEditor.withoutSaving(editor as any, apply);
+};
+
+/** 上传落地后把 url 换成相对路径（外链失败退化为 [图片] 文本，本地文件失败保留 blob） */
 const finalizePastedImage = async (
   editor: Editor,
   id: string,
@@ -202,8 +220,11 @@ const finalizePastedImage = async (
   try {
     result = await trackUpload(id, task);
   } catch (err) {
-    console.warn('[paste] 图片上传失败，保留原始地址', err);
+    console.warn('[paste] 图片本地化失败', err);
     uploadProgressStore.delete(id);
+    // 外链 / data: 图（需要落盘的）失败时按约定退化为 [图片] 文本；
+    // 本地文件走到这里说明上传接口异常，保留 blob 至少当前会话还能看
+    if (isLocalizableImageUrl(previewUrl)) replaceImageWithPlaceholder(editor, id);
     return;
   }
 

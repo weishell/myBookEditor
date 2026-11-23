@@ -36,6 +36,7 @@
     "i18next-http-backend": "^4.0.0",
     "is-hotkey": "^0.2.0",
     "katex": "^0.16.9",
+    "marked": "^18.2.0",
     "multer": "^2.4.0",
     "prismjs": "^1.30.0",
     "react": "^19.1.0",

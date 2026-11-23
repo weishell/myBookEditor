@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BlockElementType } from '@/enums';
 import { INDENT_PX } from '@/utils/indent';
+import { AUTO_INDENT_EM, hasAutoIndent, isAutoIndentable } from '@/utils/auto-indent';
 import { useWholeBlockSelected } from '@/utils/whole-block-selection';
 
 interface ElementWrapperProps {
@@ -127,8 +128,11 @@ export const ElementWrapper = ({
     };
   }, [wantsFitOutline, isWholeSelected, measureFit]);
 
+  // 自动缩进：开启后首行缩进两字，并忽略其他缩进（attrs.indent 的左边距）
+  const autoIndent = hasAutoIndent({ attrs }) && isAutoIndentable(String(type));
+
   // 缩进样式
-  const indent = attrs?.indent ?? 0;
+  const indent = autoIndent ? 0 : (attrs?.indent ?? 0);
   const indentStyle = indent > 0 ? { marginLeft: `${indent * INDENT_PX}px` } : undefined;
 
   // 对齐样式（对齐文本类块内容；非本文块无 align 字段，不生效）
@@ -139,6 +143,9 @@ export const ElementWrapper = ({
   // 字体样式（插件层 attrs.fontFamily，覆盖全局层，被 text 层 mark 覆盖）
   const fontFamily = attrs?.fontFamily;
   const fontStyle = fontFamily && fontFamily !== 'inherit' ? { fontFamily } : undefined;
+
+  // 自动缩进：text-indent 只作用于首行，且会继承到内部文本容器
+  const autoIndentStyle = autoIndent ? { textIndent: AUTO_INDENT_EM } : undefined;
 
   return (
     <div
@@ -151,7 +158,13 @@ export const ElementWrapper = ({
       data-whole-selected={isWholeSelected ? 'true' : undefined}
       data-fit-outline={wantsFitOutline && isWholeSelected ? 'true' : undefined}
       className={className}
-      style={{ position: 'relative', ...indentStyle, ...fontStyle, ...alignStyle }}
+      style={{
+        position: 'relative',
+        ...indentStyle,
+        ...fontStyle,
+        ...alignStyle,
+        ...autoIndentStyle,
+      }}
     >
       {children}
       {/* 贴身选中描边：与视觉根边框重合成「一层」框（不再外扩留缝） */}

@@ -162,6 +162,39 @@
   color: @text-tertiary;
 }
 
+// 开关型菜单项（如「段落自动缩进」）：右侧小开关替代箭头
+.actionSwitch {
+  margin-left: auto;
+  position: relative;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 16px;
+  border-radius: 8px;
+  background: @border-color;
+  transition: background-color 0.15s ease;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    transition: transform 0.15s ease;
+  }
+}
+
+.actionSwitchOn {
+  background: @color-primary;
+
+  &::after {
+    transform: translateX(12px);
+  }
+}
+
 // 激活的 action 按钮（如字体面板展开时）
 .btnActionActive {
   background-color: @bg-hover;

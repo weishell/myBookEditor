@@ -18,6 +18,7 @@ import { useMenu } from '@/plugins/menu-context';
 import { setBlockFont } from '@/plugins/font';
 import { setBlockAlignment, getBlockAlign, type TextAlignValue } from '@/utils/alignment';
 import { setBlockIndent, getIndent, MAX_INDENT, isIndentable } from '@/utils/indent';
+import { isAutoIndentable, toggleBlockAutoIndent } from '@/utils/auto-indent';
 import { BlockElementType, LilistType } from '@/enums';
 import { BlockTypePicker, createBlockNode } from '@/plugins/block-picker';
 import { openAndInsertImages } from '@/plugins/image/uploadImage';
@@ -46,6 +47,7 @@ import {
   CommentIcon,
   CopyIcon,
   DropletIcon,
+  FirstLineIndentIcon,
   GlobeIcon,
   IndentAlignIcon,
   PlusIcon,
@@ -480,6 +482,16 @@ export const ContextMenu = () => {
     setFormatTick((t) => t + 1);
   };
 
+  // 段落自动缩进：文本类块的「首行缩进两字」开关。
+  // 开启后忽略该块的 indent 左边距；关闭后恢复原有缩进表现。
+  // 不关菜单，方便连续观察开关状态。
+  const handleToggleAutoIndent = () => {
+    const p = getTargetPath();
+    if (p) toggleBlockAutoIndent(editor, p);
+    setFormatTick((t) => t + 1);
+  };
+  const autoIndentOn = targetAttrs?.autoIndent === true;
+
   // 颜色：菜单场景没有文字选区，按「整块文本」处理 ——
   // 临时把选区扩到整块 → 打 mark → 还原原选区，避免在正文里留下大段选中高亮。
   const applyColorToBlock = (mutate: () => void) => {
@@ -840,6 +852,26 @@ export const ContextMenu = () => {
         {/* 文本块专属：缩进对齐 / 字体 / 颜色 */}
         {isTextualBlock && (
           <>
+            {/* 段落自动缩进：开启后首行缩进两字，并忽略其他缩进 */}
+            {isAutoIndentable(targetType) && (
+              <button
+                className={`${styles.btnAction} ${autoIndentOn ? styles.btnActionActive : ''}`}
+                title="开启后首行缩进两字，并忽略其他缩进；关闭后恢复原有缩进"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleToggleAutoIndent();
+                }}
+              >
+                <span className={styles.actionIcon}>
+                  <FirstLineIndentIcon size={16} />
+                </span>
+                <span>段落自动缩进</span>
+                <span
+                  className={`${styles.actionSwitch} ${autoIndentOn ? styles.actionSwitchOn : ''}`}
+                />
+              </button>
+            )}
             <Popover
               open={indentOpen}
               onOpenChange={(open) => {

@@ -9,10 +9,13 @@
 //  2. 最长边封顶 MAX_SIDE —— canvas 面积受浏览器上限约束（Chrome 约 16384²，
 //     约 2.68 亿像素 / 1GB），超限后 toDataURL 直接返回 `data:,`，图就白了。
 //     封顶只降分辨率、不裁内容，卡片 720px 宽 2 倍图完全够用。
-import React, { useMemo } from 'react';
-import { getContentBounds, renderToCanvas, renderSVGString } from 'drawui-core';
+//
+// 懒加载（2026-11 修）：
+//  drawui-core 打包后约 2.4 MB，但只有文档里真的存在画板块时才需要出缩略图。
+//  因此这里改为异步 import，避免打开任意文章都为画板能力付下载体积。
+//  （本文件只保留类型导入，类型在编译期会被擦除，不会把 drawui-core 带回静态依赖图。）
+import React, { useEffect, useState } from 'react';
 import type { Shape } from 'drawui-core';
-import { estimateContentRect, filterSaneShapes } from './drawboard-fit';
 import styles from './Drawboard.module.less';
 
 interface DrawboardPreviewProps {
@@ -26,12 +29,18 @@ const SCALE = 2;
 /** 输出最长边像素上限（见文件头注释） */
 const MAX_SIDE = 1600;
 
+type DrawuiCore = typeof import('drawui-core');
+type DrawboardFit = typeof import('./drawboard-fit');
+
 /**
  * 只保留主簇附近的图形。
  * estimateContentRect 内部已做了「聚类 + 挑图形最多的簇」，这里只拿它的框做粗筛：
  * 框外再留 50% 余量，避免把紧贴主簇的图形误伤（也可以规避旋转/粗描边导致的小偏差）。
  */
-function keepMainCluster(shapes: Shape[]): Shape[] {
+function keepMainCluster(
+  shapes: Shape[],
+  estimateContentRect: DrawboardFit['estimateContentRect'],
+): Shape[] {
   const main = estimateContentRect(shapes);
   if (!main || !(main.width > 0) || !(main.height > 0)) return shapes;
   const margin = Math.max(main.width, main.height) * 0.5;
@@ -62,8 +71,11 @@ function keepMainCluster(shapes: Shape[]): Shape[] {
  * renderToCanvas 按「内容 × scale」出图；maxSize 封顶后不会再有超大画布。
  * 旧版 drawui（< 0.6.0）不认识 maxSize，会忽略它，行为与以前一致（不会报错）。
  */
-function renderPreviewCanvas(shapes: Shape[]): HTMLCanvasElement {
-  const source = renderToCanvas(shapes, {
+function renderPreviewCanvas(
+  shapes: Shape[],
+  core: Pick<DrawuiCore, 'renderToCanvas' | 'getContentBounds'>,
+): HTMLCanvasElement {
+  const source = core.renderToCanvas(shapes, {
     padding: PAD,
     scale: SCALE,
     background: '#ffffff',
@@ -71,7 +83,7 @@ function renderPreviewCanvas(shapes: Shape[]): HTMLCanvasElement {
   });
   // 旧版 drawui 的输出带一圈空白（内容只占左上 1/scale），这里裁掉；
   // 新版输出已经铺满，cropW/cropH 会 >= 源尺寸，直接返回 source。
-  const bounds = getContentBounds(shapes, PAD);
+  const bounds = core.getContentBounds(shapes, PAD);
   const cropW = Math.max(1, Math.ceil(bounds.width) * SCALE);
   const cropH = Math.max(1, Math.ceil(bounds.height) * SCALE);
   if (cropW >= source.width && cropH >= source.height) return source;
@@ -86,23 +98,40 @@ function renderPreviewCanvas(shapes: Shape[]): HTMLCanvasElement {
 }
 
 const DrawboardPreview: React.FC<DrawboardPreviewProps> = ({ shapes }) => {
-  const imageSrc = useMemo(() => {
-    const used = keepMainCluster(filterSaneShapes(shapes));
-    if (!used || used.length === 0) return null;
-    try {
-      const canvas = renderPreviewCanvas(used);
-      return canvas.toDataURL('image/png');
-    } catch (err) {
-      // 画布渲染失败（极端环境）时退回矢量导出，至少还能显示
-      console.warn('[drawboard-preview] renderToCanvas failed, fallback to svg', err);
+  const [imageSrc, setImageSrc] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    setImageSrc(null);
+
+    void (async () => {
       try {
-        const markup = renderSVGString(used, { padding: PAD, background: '#ffffff' });
-        return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
-      } catch (svgErr) {
-        console.warn('[drawboard-preview] renderSVGString failed', svgErr);
-        return null;
+        const [core, fit] = await Promise.all([import('drawui-core'), import('./drawboard-fit')]);
+        const used = keepMainCluster(fit.filterSaneShapes(shapes), fit.estimateContentRect);
+        if (!used || used.length === 0) return;
+
+        let next: string | null = null;
+        try {
+          next = renderPreviewCanvas(used, core).toDataURL('image/png');
+        } catch (err) {
+          // 画布渲染失败（极端环境）时退回矢量导出，至少还能显示
+          console.warn('[drawboard-preview] renderToCanvas failed, fallback to svg', err);
+          try {
+            const markup = core.renderSVGString(used, { padding: PAD, background: '#ffffff' });
+            next = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
+          } catch (svgErr) {
+            console.warn('[drawboard-preview] renderSVGString failed', svgErr);
+          }
+        }
+        if (alive) setImageSrc(next);
+      } catch (err) {
+        console.warn('[drawboard-preview] failed to load drawui-core', err);
       }
-    }
+    })();
+
+    return () => {
+      alive = false;
+    };
   }, [shapes]);
 
   if (!imageSrc) return null;

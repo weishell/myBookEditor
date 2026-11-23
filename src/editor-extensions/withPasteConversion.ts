@@ -8,12 +8,14 @@
 //   - <img>          → image 块（保留原地址，插入后由 pasteImages 异步落盘到本地）
 //   - <p>/文本       → 段落；行内加粗/斜体/下划线/删除线/行内代码/链接标记保留
 // 剪贴板里直接带图片文件（截图 / 右键复制图片）时走 pasteImages，不进 HTML 解析。
+// 纯文本内容像 Markdown 时（从 .md / Typora / VS Code 复制）先用 marked 转 HTML，
+// 再走同一套块解析，图片仍会自动落盘。
 // 解析出块后走 editor.insertFragment（withEditorBehaviors 负责换 id / 标题降级），
 // 无法解析或选区在代码块内时回退原 insertData 逻辑。
 // 注意：这里刻意不直接导入 slate 的 `Element` —— 本文件处理的是 DOM 节点树，
 // 全局 DOM `Element` / `Node`（tagName / childNodes / querySelector…）才是主角。
 // 直接从 slate 导入 `Element` 会把 DOM 全局同名类型遮蔽，引发一片 TS 报错。
-import { Editor, Transforms, Element as SlateElement, Range, type Descendant } from 'slate';
+import { Editor, Transforms, Element as SlateElement, Path, Range, type Descendant } from 'slate';
 import { v4 as uuidv4 } from 'uuid';
 import { BlockElementType, LilistType, ZERO_WIDTH_SPACE } from '@/enums';
 import {
@@ -24,6 +26,7 @@ import {
   looksLikeImageUrl,
 } from '@/plugins/image/pasteImages';
 import { uploadRemoteImage } from '@/data/media';
+import { looksLikeMarkdown, markdownToHtml } from './markdown';
 
 interface RawMark {
   bold?: boolean;
@@ -151,6 +154,50 @@ const plainTextOf = (el: Element): string =>
 
 /* ----------------------------- 块转换 ----------------------------- */
 
+/* 代码块语言映射：```js / language-ts → 编辑器支持的语言 id */
+const CODE_LANGUAGE_ALIASES: Record<string, string> = {
+  js: 'javascript',
+  jsx: 'javascript',
+  mjs: 'javascript',
+  cjs: 'javascript',
+  ts: 'typescript',
+  tsx: 'typescript',
+  py: 'python',
+  sh: 'bash',
+  shell: 'bash',
+  zsh: 'bash',
+  console: 'bash',
+  html: 'markup',
+  xml: 'markup',
+  svg: 'markup',
+  text: 'plaintext',
+  txt: 'plaintext',
+  plain: 'plaintext',
+  yaml: 'plaintext',
+  yml: 'plaintext',
+};
+const SUPPORTED_CODE_LANGUAGES = new Set([
+  'plaintext',
+  'javascript',
+  'typescript',
+  'python',
+  'java',
+  'css',
+  'json',
+  'markup',
+  'sql',
+  'bash',
+  'go',
+  'rust',
+]);
+
+/** 把语言标记归一化到编辑器支持的 id，未知语言退化为 plaintext */
+const normalizeCodeLanguage = (raw: string): string => {
+  const key = raw.toLowerCase();
+  const mapped = CODE_LANGUAGE_ALIASES[key] || key;
+  return SUPPORTED_CODE_LANGUAGES.has(mapped) ? mapped : 'plaintext';
+};
+
 /** 生成 code-block 块：<pre> / <pre><code> */
 const buildCodeBlock = (el: Element): Descendant => {
   // code 节点里的文本即为代码内容
@@ -158,6 +205,7 @@ const buildCodeBlock = (el: Element): Descendant => {
   const innerCode = el.querySelector('code');
   if (innerCode) codeEl = innerCode;
   const codeText = plainTextOf(codeEl);
+  const langMatch = (codeEl.getAttribute('class') || '').match(/(?:^|\s)language-([\w#+-]+)/i);
   const id = `${UUID_PREFIX}${uuidv4()}`;
   const lines = codeText.split('\n').map((lineText, i) => ({
     type: BlockElementType.CODE_LINE,
@@ -167,7 +215,7 @@ const buildCodeBlock = (el: Element): Descendant => {
   return {
     type: BlockElementType.CODE_BLOCK,
     id,
-    attrs: {},
+    attrs: langMatch ? { language: normalizeCodeLanguage(langMatch[1]) } : {},
     children:
       lines.length > 0
         ? lines
@@ -260,33 +308,61 @@ const buildList = (el: Element, indent: number): Descendant[] => {
   const items: Descendant[] = [];
   const lis = Array.from(el.children).filter((c) => c.tagName.toLowerCase() === 'li');
   lis.forEach((li) => {
-    // li 的直接子节点：text 与内联内容 → 段落项；嵌套 <ul>/<ol> → 递归（indent+1）
+    // GFM 任务列表：<li><input type="checkbox" [checked] disabled> 文本</li>
+    const checkbox = childArray(li).find(
+      (c) =>
+        isEl(c) &&
+        tagOf(c as Element) === 'input' &&
+        (c as Element).getAttribute('type') === 'checkbox',
+    ) as Element | undefined;
+
     const inlineNodes: Node[] = [];
     const nestedLists: Element[] = [];
     childArray(li).forEach((c) => {
+      if (c === checkbox) return;
       const tag = tagOf(c);
       if (tag === 'ol' || tag === 'ul') nestedLists.push(c as Element);
       else inlineNodes.push(c);
     });
-    const runs: InlineRun[] = [];
-    inlineNodes.forEach((c) => runs.push(...inlineRunsOf(c, {})));
-    if (inlineNodes.length > 0) {
-      // li 里夹着图片时拆成「列表项段落 + 图片块」，keep 顺序
-      const blocks = runsToBlocks(
-        runs,
-        (rs) =>
-          ({
-            type: BlockElementType.PARAGRAPH,
-            id: `${UUID_PREFIX}${uuidv4()}`,
-            attrs: {
-              indent,
-              lilist: { list_type: listType, list_id: listId, list_number: 1, list_custom: false },
-            },
-            children: rs.length ? rs.map((r) => textNode(r.text, r.marks)) : [{ text: '' }],
-          }) as unknown as Descendant,
-      );
-      items.push(...blocks);
+
+    if (checkbox) {
+      // 任务项 → todo-list 块（attrs.checked），嵌套任务继续用 indent
+      const runs: InlineRun[] = [];
+      inlineNodes.forEach((c) => runs.push(...inlineRunsOf(c, {})));
+      const textRuns = runs.filter((r) => !r.image);
+      items.push({
+        type: BlockElementType.TODO_LIST,
+        id: `${UUID_PREFIX}${uuidv4()}`,
+        attrs: { checked: checkbox.hasAttribute('checked'), indent },
+        children: textRuns.length ? textRuns.map((r) => textNode(r.text, r.marks)) : [{ text: '' }],
+      } as unknown as Descendant);
+    } else {
+      const runs: InlineRun[] = [];
+      inlineNodes.forEach((c) => runs.push(...inlineRunsOf(c, {})));
+      if (inlineNodes.length > 0) {
+        // li 里夹着图片时拆成「列表项段落 + 图片块」，keep 顺序
+        const blocks = runsToBlocks(
+          runs,
+          (rs) =>
+            ({
+              type: BlockElementType.PARAGRAPH,
+              id: `${UUID_PREFIX}${uuidv4()}`,
+              attrs: {
+                indent,
+                lilist: {
+                  list_type: listType,
+                  list_id: listId,
+                  list_number: 1,
+                  list_custom: false,
+                },
+              },
+              children: rs.length ? rs.map((r) => textNode(r.text, r.marks)) : [{ text: '' }],
+            }) as unknown as Descendant,
+        );
+        items.push(...blocks);
+      }
     }
+
     nestedLists.forEach((nl) => {
       items.push(...buildList(nl, indent + 1));
     });
@@ -320,6 +396,14 @@ const parseBlock = (node: Node): Descendant[] => {
       if (!/^(?:https?:\/\/|data:image\/)/i.test(src)) return [];
       return [buildImageBlock(src, el.getAttribute('alt') || undefined)];
     }
+    case 'hr':
+      return [
+        {
+          type: BlockElementType.DIVIDER,
+          id: `${UUID_PREFIX}${uuidv4()}`,
+          children: [{ text: '' }],
+        } as unknown as Descendant,
+      ];
   }
 
   if (/^h[1-6]$/.test(tag)) {
@@ -337,7 +421,25 @@ const parseBlock = (node: Node): Descendant[] => {
     );
   }
 
-  if (tag === 'blockquote' || tag === 'li') {
+  if (tag === 'blockquote') {
+    // 引用块：内部 p / 列表 / 代码统一拍平成带换行的文本（blockquote 的子节点只能是文本）
+    const runs: InlineRun[] = [];
+    childArray(el).forEach((c, i) => {
+      if (i > 0 && runs.length > 0) runs.push({ text: '\n', marks: {} });
+      runs.push(...inlineRunsOf(c, {}));
+    });
+    const textRuns = runs.filter((r) => !r.image);
+    return [
+      {
+        type: BlockElementType.BLOCKQUOTE,
+        id: `${UUID_PREFIX}${uuidv4()}`,
+        attrs: { type: 'info' },
+        children: textRuns.length ? textRuns.map((r) => textNode(r.text, r.marks)) : [{ text: '' }],
+      } as unknown as Descendant,
+    ];
+  }
+
+  if (tag === 'li') {
     const runs = parseInlineRuns(el);
     return runsToBlocks(runs, (rs) => paragraph(rs.map((r) => textNode(r.text, r.marks))));
   }
@@ -382,8 +484,12 @@ export const htmlToBlocks = (html: string): Descendant[] => {
   const filtered: Descendant[] = [];
   for (const b of blocks) {
     const anyBlock = b as any;
-    // 表格 / 代码块本身视为有内容
-    if (anyBlock.type === BlockElementType.TABLE || anyBlock.type === BlockElementType.CODE_BLOCK) {
+    // 表格 / 代码块 / 分割线本身视为有内容
+    if (
+      anyBlock.type === BlockElementType.TABLE ||
+      anyBlock.type === BlockElementType.CODE_BLOCK ||
+      anyBlock.type === BlockElementType.DIVIDER
+    ) {
       filtered.push(b);
       continue;
     }
@@ -417,6 +523,94 @@ const ensureTrailingParagraph = (blocks: Descendant[]): Descendant[] => {
   ];
 };
 
+/** 空段落（粘贴时用来占位，insertFragment 插入完会自动删掉它） */
+const emptyParagraph = (): Descendant =>
+  ({
+    type: BlockElementType.PARAGRAPH,
+    id: `${UUID_PREFIX}${uuidv4()}`,
+    attrs: {},
+    children: [{ text: '' }],
+  }) as unknown as Descendant;
+
+/**
+ * 把多块内容插到光标处，并保住块结构。
+ *
+ * Slate 的 insertFragment 只有在「落点是空块」时才原样插入片段的顶层块；
+ * 光标在段落里时它会把片段的首块（不在块首）和尾块（不在块尾）拆开揉进相邻段落，
+ * 于是粘一段 Markdown 会出现「首行并进上一段、最后一行并进下一段」。
+ * 这里先把光标位置换成一个空段落，再交给 insertFragment。
+ */
+const insertBlocksAtCaret = (
+  editor: Editor,
+  insertFragment: (fragment: any) => void,
+  blocks: Descendant[],
+): void => {
+  const { selection } = editor;
+  if (!selection) {
+    insertFragment(blocks as any);
+    return;
+  }
+
+  // 文档标题（HEADING_TITLE）内部粘贴有专用逻辑（文字进标题、其余块放下面），不在这里拆块
+  const titleEntry = Editor.above(editor, {
+    at: selection.anchor,
+    match: (n) => SlateElement.isElement(n) && (n as any).type === BlockElementType.HEADING_TITLE,
+    mode: 'lowest',
+  });
+  if (titleEntry) {
+    insertFragment(blocks as any);
+    return;
+  }
+
+  if (!Range.isCollapsed(selection)) {
+    Transforms.delete(editor, { at: selection });
+  }
+  const point = editor.selection?.anchor;
+  if (!point) {
+    insertFragment(blocks as any);
+    return;
+  }
+
+  const blockEntry = Editor.above(editor, {
+    at: point,
+    match: (n) => SlateElement.isElement(n) && Editor.isBlock(editor, n),
+    mode: 'lowest',
+  });
+  if (!blockEntry) {
+    insertFragment(blocks as any);
+    return;
+  }
+  const [, blockPath] = blockEntry;
+  const isStart = Editor.isStart(editor, point, blockPath);
+  const isEnd = Editor.isEnd(editor, point, blockPath);
+
+  // 落点本来就是空块：Slate 原样插入最干净
+  if (isStart && isEnd) {
+    insertFragment(blocks as any);
+    return;
+  }
+
+  let emptyPath: Path;
+  if (isStart) {
+    // 块首：在当前块前面垫一个空段落
+    emptyPath = blockPath;
+  } else if (isEnd) {
+    // 块尾：在当前块后面垫一个空段落
+    emptyPath = Path.next(blockPath);
+  } else {
+    // 块中：先拆成前后两块，再在中间垫空段落
+    Transforms.splitNodes(editor, { at: point, always: true });
+    emptyPath = Path.next(blockPath);
+  }
+  Transforms.insertNodes(editor, emptyParagraph(), { at: emptyPath });
+  Transforms.select(editor, Editor.start(editor, emptyPath));
+  insertFragment(blocks as any);
+};
+
+/** HTML 里的块级语义标签：有这些标签说明是真正的富文本结构，不能被纯文本 Markdown 覆盖 */
+const HTML_STRUCTURE_RE =
+  /<(?:h[1-6]|ul|ol|li|table|thead|tbody|tr|td|th|pre|blockquote|img|hr)\b/i;
+
 /** HTML 里有没有可读文字：只有 <img> 的剪贴板才按"纯图片"处理，避免粘贴带图富文本时把文字丢掉 */
 const htmlHasText = (html: string): boolean => {
   if (!html) return false;
@@ -445,6 +639,33 @@ const isInsideCodeBlock = (editor: Editor): boolean => {
 export const withPasteConversion = (editor: Editor) => {
   const { insertData, insertFragment } = editor;
 
+  // 纯文本 Markdown：marked 动态加载 → HTML → 与富文本粘贴共用同一套块解析
+  const insertMarkdownBlocks = async (markdown: string): Promise<void> => {
+    try {
+      // 解析是异步的，期间选区可能被清掉（失焦等），记下粘贴瞬间的落点兜底
+      const captured = editor.selection ? { ...editor.selection } : null;
+      const html = await markdownToHtml(markdown);
+      const parsed = htmlToBlocks(html);
+      if (parsed.length === 0) {
+        editor.insertText(markdown);
+        return;
+      }
+      if (!editor.selection && captured) editor.selection = captured;
+      if (!editor.selection) {
+        editor.insertText(markdown);
+        return;
+      }
+      const blocks = ensureTrailingParagraph(parsed);
+      const remoteUrls = collectImageUrls(blocks as unknown[]);
+      insertBlocksAtCaret(editor, insertFragment, blocks);
+      if (remoteUrls.length > 0) localizePastedRemoteImages(editor, remoteUrls);
+    } catch (err) {
+      // 解析失败至少保证内容不丢
+      console.warn('[paste] Markdown 解析失败，按纯文本插入', err);
+      editor.insertText(markdown);
+    }
+  };
+
   editor.insertData = (data: DataTransfer) => {
     // 编辑器内部的复制粘贴（Slate 自己的 fragment）优先原样插入，
     // 里面可能本来就有图片块 / 表格，不能被当成"剪贴板图片"再走一遍上传
@@ -468,12 +689,20 @@ export const withPasteConversion = (editor: Editor) => {
     //    但「复制了一段带图的富文本」也会带 files —— 那种情况文字不能丢，
     //    所以只有 HTML 里没有可读文字时才按"纯图片"处理。
     const html = data.getData('text/html');
+    const plainText = data.getData('text/plain');
+    // VS Code 的「复制并高亮语法」等会同时写 text/html，但 HTML 只是逐行 <div>/<span> 着色，
+    // 没有语义结构；这时如果纯文本是 Markdown，优先按 Markdown 解析，
+    // 否则会被拆成一堆纯段落，`## 标题`、`> 引用` 都变成字面文本。
+    const effectiveHtml =
+      html && plainText && looksLikeMarkdown(plainText) && !HTML_STRUCTURE_RE.test(html)
+        ? ''
+        : html;
     const imageFiles = Array.from(data.files ?? []).filter((f) => f.type.startsWith('image/'));
     if (imageFiles.length > 0 && !htmlHasText(html) && insertPastedFiles(editor, imageFiles)) {
       return;
     }
 
-    if (!html) {
+    if (!effectiveHtml) {
       // ② 少数浏览器（Firefox）复制图片只给 text/uri-list，没有 HTML
       const uri = data.getData('text/uri-list');
       const first = uri
@@ -492,11 +721,16 @@ export const withPasteConversion = (editor: Editor) => {
         ]);
         if (pasted) return;
       }
+      // ④ 纯文本但内容像 Markdown（从 .md / Typora / VS Code 复制）：转成内部块
+      if (plainText && looksLikeMarkdown(plainText)) {
+        void insertMarkdownBlocks(plainText);
+        return;
+      }
       insertData(data);
       return;
     }
 
-    const parsed = htmlToBlocks(html);
+    const parsed = htmlToBlocks(effectiveHtml);
     if (parsed.length === 0) {
       insertData(data);
       return;
@@ -506,11 +740,8 @@ export const withPasteConversion = (editor: Editor) => {
     const remoteUrls = collectImageUrls(blocks as unknown[]);
 
     try {
-      if (!Range.isCollapsed(selection)) {
-        Transforms.delete(editor, { at: selection });
-      }
       // withEditorBehaviors.insertFragment：重新生成 id + 标题降级 + 标题内粘贴特判
-      insertFragment(blocks as any);
+      insertBlocksAtCaret(editor, insertFragment, blocks);
     } catch {
       insertData(data);
       return;

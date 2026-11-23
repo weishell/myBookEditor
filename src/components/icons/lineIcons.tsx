@@ -245,6 +245,14 @@ export const IndentAlignIcon = ({ color = 'currentColor', size = 18 }: SvgIconPr
   </svg>
 );
 
+/** 首行缩进：首行右移两字、其余行顶格 */
+export const FirstLineIndentIcon = ({ color = 'currentColor', size = 18 }: SvgIconProps) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" {...lineProps} stroke={color}>
+    <path d="M9 6.5h11M4 12h16M4 17.5h16" />
+    <path d="M4 6.5h3M5.8 5L7.3 6.5L5.8 8" />
+  </svg>
+);
+
 /** 颜色：颜料滴 */
 export const DropletIcon = ({ color = 'currentColor', size = 18 }: SvgIconProps) => (
   <svg width={size} height={size} viewBox="0 0 24 24" {...lineProps} stroke={color}>
