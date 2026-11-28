@@ -5,6 +5,7 @@ import { InlineToastHost } from '@/components/InlineToast';
 import { AppHeader } from '@/components/AppHeader';
 import { BackToTop } from '@/components/BackToTop/BackToTop';
 import { WordCount } from '@/components/WordCount/WordCount';
+import { Watermark } from '@/components/Watermark/Watermark';
 import { Outline } from '@/components/Outline/Outline';
 import { WallpaperHost } from '@/components/wallpapers';
 import { EditorProvider, useEditorMode } from '@/context/EditorContext';
@@ -51,6 +52,8 @@ function AppFrame() {
       <WallpaperHost />
       {/* 顶栏自带折叠逻辑：滚出视口后收成右上角小按钮，点开才浮出（见 components/AppHeader） */}
       <AppHeader />
+      {/* 全站水印层：fixed + pointer-events:none，只做视觉覆盖 */}
+      <Watermark />
       <main className={`${styles.main} ${isDocRoute ? styles.mainDoc : ''}`}>
         {/* 兜底只包在 <Routes> 外面：顶栏/浮层不随路由 chunk 重新挂载 */}
         <Suspense fallback={<RouteFallback />}>

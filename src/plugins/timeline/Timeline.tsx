@@ -41,6 +41,10 @@ const NODE_COLORS = [
 
 const DEFAULT_WIDTH = 900;
 const DEFAULT_HEIGHT = 300;
+/** 时间轴可视宽度小于该值时保留原生横向滚动，不再继续缩小内容 */
+const MIN_AUTO_SCALE_WIDTH = 700;
+/** 与 .canvasH 的左右内边距（16px 24px）保持一致 */
+const CANVAS_PADDING_X = 24;
 
 /**
  * 可编辑字段（非受控 contentEditable）
@@ -241,6 +245,10 @@ const Timeline: React.FC<TimelineProps> = ({ attributes, children, pluginId, ele
   const [fullscreen, setFullscreen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  // outer = 含边框的可视宽度（判断是否已达到可缩放宽度）；inner = 内容区宽度
+  const [containerSize, setContainerSize] = useState({ outer: 0, inner: 0 });
+  const [trackWidth, setTrackWidth] = useState(0);
   const hideTimerRef = useRef<number | null>(null);
   const showTimerRef = useRef<number | null>(null);
   const settingsRef = useRef<HTMLDivElement>(null);
@@ -253,6 +261,23 @@ const Timeline: React.FC<TimelineProps> = ({ attributes, children, pluginId, ele
   const items = attrs.items;
   const direction = attrs.direction;
   const sideMode = attrs.sideMode;
+
+  // 横向内容比块宽时整体等比缩小到块内，避免出现横向滚动条；
+  // 块本身窄于 700px 时不再缩放（缩得越小越难读），此时保留原生滚动。
+  const innerScale =
+    direction === 'horizontal' &&
+    containerSize.outer >= MIN_AUTO_SCALE_WIDTH &&
+    containerSize.inner > 0 &&
+    trackWidth > 0
+      ? Math.min(1, (containerSize.inner - CANVAS_PADDING_X * 2) / trackWidth)
+      : 1;
+
+  // 从「可滚动」切换到「缩放」时，把残留的横向滚动位置归零
+  useEffect(() => {
+    if (innerScale < 1 && containerRef.current) {
+      containerRef.current.scrollLeft = 0;
+    }
+  }, [innerScale]);
 
   // Bounds 更新
   const updateBounds = useCallback(() => {
@@ -272,12 +297,37 @@ const Timeline: React.FC<TimelineProps> = ({ attributes, children, pluginId, ele
   }, [updateBounds]);
 
   useEffect(() => {
-    if (containerRef.current) {
-      const observer = new ResizeObserver(() => updateBounds());
-      observer.observe(containerRef.current);
-      return () => observer.disconnect();
-    }
+    const el = containerRef.current;
+    if (!el) return;
+    const measure = () => {
+      updateBounds();
+      // clientWidth 不含边框/滚动条，正好是内容区宽度（用于计算缩放比例）
+      setContainerSize({ outer: el.getBoundingClientRect().width, inner: el.clientWidth });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
   }, [updateBounds]);
+
+  // 横向轨道自然宽度：内容比块宽时缩放到块内显示，而不是出现横向滚动条。
+  // transform 不影响布局尺寸，所以这里量到的始终是未缩放的原始宽度。
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) {
+      setTrackWidth(0);
+      return;
+    }
+    const measure = () => setTrackWidth(el.offsetWidth);
+    measure();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    observer?.observe(el);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [direction, items.length]);
 
   const getElementPath = useCallback(() => {
     try {
@@ -491,9 +541,17 @@ const Timeline: React.FC<TimelineProps> = ({ attributes, children, pluginId, ele
     );
   };
 
-  const renderHorizontal = () => (
+  const renderHorizontal = (fit = false) => (
     <div className={styles.canvasH}>
-      <div className={styles.trackH}>
+      <div
+        ref={fit ? trackRef : undefined}
+        className={styles.trackH}
+        style={
+          fit && innerScale < 1
+            ? { transform: `scale(${innerScale})`, transformOrigin: 'left center' }
+            : undefined
+        }
+      >
         {items.map((item, index) => (
           <React.Fragment key={item.id}>
             {renderNodeH(item, index)}
@@ -589,8 +647,13 @@ const Timeline: React.FC<TimelineProps> = ({ attributes, children, pluginId, ele
           </div>
         )}
 
-        {/* 外层 frame = 定位容器；topRightBar 在这里 absolute，不受内部滚动影响 */}
-        <div className={styles.frame} data-visual-root style={{ width, height }}>
+        {/* 外层 frame = 定位容器；topRightBar 在这里 absolute，不受内部滚动影响。
+            宽度不超过编辑器正文宽度：过宽时收窄到容器内，避免整页出现横向滚动条 */}
+        <div
+          className={styles.frame}
+          data-visual-root
+          style={{ width: `min(${width}px, 100%)`, height }}
+        >
           {/* 右上角操作栏（不滚动）：只读时只留全屏，设置面板能改数据 */}
           <div className={styles.topRightBar}>
             <button
@@ -640,10 +703,14 @@ const Timeline: React.FC<TimelineProps> = ({ attributes, children, pluginId, ele
             className={styles.container}
             contentEditable={false}
             suppressContentEditableWarning={true}
-            style={{ alignSelf: alignToAlignSelf(align) }}
+            style={{
+              alignSelf: alignToAlignSelf(align),
+              // 内容已等比缩放时，布局盒仍按原始宽度占用空间，隐藏溢出避免 fake 滚动条
+              overflow: innerScale < 1 ? 'hidden' : undefined,
+            }}
           >
             {/* 时间轴内容 */}
-            {direction === 'horizontal' ? renderHorizontal() : renderVertical()}
+            {direction === 'horizontal' ? renderHorizontal(true) : renderVertical()}
           </div>
         </div>
 

@@ -128,6 +128,18 @@
   到 `componentDidCatch` 时 React 已卸载子树，`core/index.tsx` 的 cleanup 早把 `window.editor` delete 了。
 - chunk 加载失败（部署后老页面 lazy import 404）单独文案「页面已更新」，别当成真崩溃吓用户。
 
+## 第三方浮层 / drawui 集成（2026-11-28）
+
+- drawui 的「快捷键说明」抽屉是全库**唯一** `createPortal` 到 `document.body` 的浮层，自带 `z-index: 500`。
+  画板全屏层 `.fullscreen` 是 10000、同属 body 直接子节点 → 抽屉被整个盖住（DOM 里在、屏幕上没有，
+  用户感知就是「点不开」）。`Drawboard.module.less` 里覆盖成 10001。
+- ⚠️ 覆盖第三方样式**必须提特异性**，同特异性下拼注入顺序会输：drawui 的 `styles.css` 是独立 CSS，
+  注入顺序不受 import 顺序保证。写成 `:global(body .drawui-shortcut-drawer)`（0,1,1）才稳定压过 (0,1,0)。
+- 画板的 Esc 监听（window capture）注册得比抽屉早，同阶段按注册顺序 → 一次 Esc 会把画板和抽屉一起关。
+  `DrawboardEditor` 里必须先判 `document.querySelector('.drawui-shortcut-drawer')` 再决定关不关画板。
+- 双击打开没有 `attrs.src` 的老画板块会**自动新建** `data/media/drawboards/<ts>-<rand>.json` 并回写 src，
+  同时刷新 `updatedAt`（即使用户什么都没画）。CDP 测试画板务必测完 `git checkout` 还原文章 + 清掉新文件。
+
 ## 数据层（2026-10-17 架构，别倒退）
 
 - 文件唯一真相：`data/articles/<id>.json` 一篇一文件（元数据+Slate 正文，进 git）；`data/index.db`(`node:sqlite`,gitignore) 启动时由文件全量重建，丢了不影响数据。索引只存元数据，**正文永不入库**。

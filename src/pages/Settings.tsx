@@ -14,6 +14,7 @@ import { useCursor, CURSOR_THEMES } from '@/context/CursorContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useEditorMode } from '@/context/EditorContext';
 import { useWordCountEnabled, setWordCountEnabled } from '@/components/WordCount/store';
+import { useWatermarkEnabled, setWatermarkEnabled } from '@/components/Watermark/store';
 import { SUPPORTED_LANGUAGES, LANGUAGE_SHORT, type AppLanguage } from '@/i18n';
 import { FONT_LIST, DEFAULT_FONT_ID, loadFont, getFontById } from '@/plugins/font';
 import { canWrite } from '@/data/store';
@@ -31,7 +32,15 @@ import {
 import styles from './Settings.module.less';
 
 type TabId =
-  'appearance' | 'theme' | 'font' | 'cursor' | 'language' | 'mode' | 'wordcount' | 'maintenance';
+  | 'appearance'
+  | 'theme'
+  | 'font'
+  | 'cursor'
+  | 'language'
+  | 'mode'
+  | 'wordcount'
+  | 'watermark'
+  | 'maintenance';
 
 const TABS: { id: TabId; label: string; note: string; icon: string }[] = [
   { id: 'appearance', label: '外观与背景', note: '壁纸 · 明暗', icon: '◧' },
@@ -41,6 +50,7 @@ const TABS: { id: TabId; label: string; note: string; icon: string }[] = [
   { id: 'language', label: '语言', note: '界面语言', icon: '文' },
   { id: 'mode', label: '阅读模式', note: '编辑 / 只读', icon: '☰' },
   { id: 'wordcount', label: '字数统计', note: '右下角显示', icon: '字' },
+  { id: 'watermark', label: '水印', note: 'book-editor', icon: '水' },
   { id: 'maintenance', label: '资源维护', note: '清理无引用资源', icon: '⌫' },
 ];
 
@@ -120,6 +130,7 @@ export default function Settings() {
   const { language, setLanguage } = useLanguage();
   const { globalFont, setGlobalFont, mode, setMode } = useEditorMode();
   const wordCountEnabled = useWordCountEnabled();
+  const watermarkEnabled = useWatermarkEnabled();
 
   const [tab, setTab] = useState<TabId>('appearance');
 
@@ -580,6 +591,40 @@ export default function Settings() {
               <p className={styles.hint}>
                 只统计段落、标题、任务列表、有序/无序列表、代码块、提示块、引用块中的文字；
                 图片、表格、图表、公式、嵌入等内容不计入。
+              </p>
+            </>
+          )}
+
+          {tab === 'watermark' && (
+            <>
+              <div className={styles.sectionHead}>
+                <h2 className={styles.sectionTitle}>水印</h2>
+                <span className={styles.sectionDesc}>在正文纸面上平铺半透明的「book-editor」</span>
+              </div>
+              <div className={styles.modeCards}>
+                <button
+                  type="button"
+                  className={`${styles.modeCard} ${watermarkEnabled ? styles.modeCardActive : ''}`}
+                  onClick={() => setWatermarkEnabled(true)}
+                  aria-pressed={watermarkEnabled}
+                >
+                  <span className={styles.modeCardTitle}>开启</span>
+                  <span className={styles.modeCardDesc}>
+                    正文上覆盖 book-editor 水印，不影响编辑、选中和滚动
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.modeCard} ${!watermarkEnabled ? styles.modeCardActive : ''}`}
+                  onClick={() => setWatermarkEnabled(false)}
+                  aria-pressed={!watermarkEnabled}
+                >
+                  <span className={styles.modeCardTitle}>关闭</span>
+                  <span className={styles.modeCardDesc}>隐藏水印，纸面保持干净</span>
+                </button>
+              </div>
+              <p className={styles.hint}>
+                水印只覆盖正文纸面，不写入文档内容，也不影响正文的选中和复制。
               </p>
             </>
           )}

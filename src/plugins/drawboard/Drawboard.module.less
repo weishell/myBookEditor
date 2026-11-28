@@ -184,6 +184,17 @@
   background: #f2f3f1;
 }
 
+// ⚠️ drawui 的「快捷键说明」抽屉用 createPortal 挂到 document.body，自带 z-index: 500。
+// 画板全屏层是 10000，两者在同一个层叠上下文（body 的直接子节点）里比大小 → 抽屉虽然渲染了
+// （DOM 里能查到、宽度 360px），但被全屏层整个盖住，屏幕上什么也看不到、点也点不到，
+// 用户感知就是「快捷键弹框点不开」。这两个类名只由 drawui 产出，覆盖不会波及项目其它浮层。
+// 用 body 做前缀而不是裸类名：drawui 的 styles.css 是另一份独立 CSS，注入顺序不受 import
+// 顺序保证，同特异性下谁后到谁赢（实测输了）。多一层元素选择器才能稳定压过它。
+:global(body .drawui-shortcut-backdrop),
+:global(body .drawui-shortcut-drawer) {
+  z-index: 10001;
+}
+
 // 退出栏：drawui 的 .drawui-canvas-board 会把整个视口铺满（position:fixed; inset:0），
 // 因此在 flex 流里会被盖住。这里改用 fixed + 高 z-index 浮在画布之上。
 .header {

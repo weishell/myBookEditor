@@ -89,10 +89,13 @@ const DrawboardEditor: React.FC<DrawboardEditorProps> = ({
   // Esc 退出全屏
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        doClose();
-      }
+      if (e.key !== 'Escape') return;
+      // drawui 的「快捷键说明」抽屉也吃 Esc，它的监听是在抽屉打开时才注册的（比这里晚），
+      // 同一 target + 同阶段按注册顺序执行 → 会先关掉整个画板，抽屉跟着一起消失。
+      // 抽屉开着时主动让位，让 Esc 只关抽屉。
+      if (document.querySelector('.drawui-shortcut-drawer')) return;
+      e.preventDefault();
+      doClose();
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
