@@ -155,6 +155,41 @@
   }
 }
 
+.exportBtn {
+  padding: 3px 12px;
+  border: 1px solid @border-color;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 12px;
+  font-family: inherit;
+  color: @text-secondary;
+  cursor: var(--cursor-pointer, pointer);
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease;
+
+  &:hover:not(:disabled) {
+    border-color: @color-primary;
+    color: @color-primary;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.exportError {
+  margin: -8px 0 16px;
+  padding: 9px 12px;
+  border: 1px solid rgba(229, 72, 77, 0.28);
+  border-left: 3px solid #e5484d;
+  border-radius: @radius-md;
+  background: rgba(229, 72, 77, 0.06);
+  font-size: @font-size-sm;
+  color: #cf1322;
+}
+
 .stateBox {
   padding: 56px 24px;
   text-align: center;

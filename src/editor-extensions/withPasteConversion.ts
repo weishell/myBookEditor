@@ -124,9 +124,12 @@ const inlineRunsOf = (node: Node, marks: RawMark): InlineRun[] => {
   else if (tag === 'code') next.code = true;
   else if (tag === 'a') next.hyperlink = el.getAttribute('href') || undefined;
   else if (tag === 'img') {
-    // 只有绝对地址（http/https 或 data:）才可能落盘；相对地址在这里没有 base 可拼，直接丢弃
+    // 能留下的地址：外链、data:、以及本站 /media/ 相对路径（Word 导入的图片由服务端落盘后就是这种）。
+    // 其它相对地址没有 base 可拼，直接丢弃。
     const src = el.getAttribute('src') || el.getAttribute('data-src') || '';
-    return /^(?:https?:\/\/|data:image\/)/i.test(src) ? ifr({ text: '', marks, image: src }) : [];
+    return /^(?:https?:\/\/|data:image\/|\/media\/)/i.test(src)
+      ? ifr({ text: '', marks, image: src })
+      : [];
   } else if (tag === 'br' || tag === 'hr') return ifr({ text: ' ', marks });
   const out: InlineRun[] = [];
   childArray(el).forEach((c) => out.push(...inlineRunsOf(c, next)));
@@ -309,12 +312,9 @@ const buildList = (el: Element, indent: number): Descendant[] => {
   const lis = Array.from(el.children).filter((c) => c.tagName.toLowerCase() === 'li');
   lis.forEach((li) => {
     // GFM 任务列表：<li><input type="checkbox" [checked] disabled> 文本</li>
-    const checkbox = childArray(li).find(
-      (c) =>
-        isEl(c) &&
-        tagOf(c as Element) === 'input' &&
-        (c as Element).getAttribute('type') === 'checkbox',
-    ) as Element | undefined;
+    // 注意「宽松列表」（项之间有空行）会被 marked 包成 <li><p><input/></p></li>，
+    // 所以不能只看直接子节点，要在整个 li 里找。
+    const checkbox = li.querySelector('input[type="checkbox"]') as Element | null;
 
     const inlineNodes: Node[] = [];
     const nestedLists: Element[] = [];

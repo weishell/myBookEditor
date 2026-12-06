@@ -67,6 +67,80 @@
   color: #3f3f3f;
 }
 
+/* ========== 导入文档 ========== */
+.headerActions {
+  margin-left: auto;
+}
+
+.importBtn {
+  padding: 7px 16px;
+  border: 1px solid @color-primary;
+  border-radius: @radius-md;
+  background: transparent;
+  color: @color-primary;
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.importBtn:hover:not(:disabled) {
+  background: @color-primary;
+  color: #fff;
+}
+
+.importBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.importStatus,
+.importError {
+  margin: -6px 0 18px;
+  padding: 10px 14px;
+  border-radius: @radius-md;
+  font-size: 13px;
+  line-height: 1.6;
+  background: @bg-subtle;
+  color: @text-secondary;
+}
+
+.importError {
+  color: @color-danger;
+}
+
+.importLink {
+  margin-left: 8px;
+  color: @color-primary;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.importLink:hover {
+  text-decoration: underline;
+}
+
+.dropOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+}
+
+.dropCard {
+  padding: 28px 44px;
+  border: 2px dashed rgba(255, 255, 255, 0.9);
+  border-radius: @radius-lg;
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-size: 15px;
+}
+
 /* ========== 列表容器 ========== */
 .list {
   display: flex;

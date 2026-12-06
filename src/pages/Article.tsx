@@ -18,6 +18,7 @@ import {
   saveArticleContent,
 } from '@/data/bootstrap';
 import { clearDraft, flushDraft, hasDraft, loadDraft, queueDraft, type Draft } from '@/data/draft';
+import { exportArticleToWord } from '@/data/export-word';
 import NotFound from './NotFound';
 import styles from './Article.module.less';
 
@@ -115,6 +116,8 @@ export default function Article() {
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
   // 本机草稿：只要服务器没确认保存，这里就一定有一份最新正文（见 data/draft.ts 的不变量）
   const [draft, setDraft] = useState<Draft | null>(null);
   // 用户点了「恢复草稿」：换 key 让编辑器重挂，才能吃到新的 initialValue
@@ -236,6 +239,21 @@ export default function Article() {
   // 恢复过草稿就以草稿为准；否则用服务器正文
   const docContent = restored ? restored.content : content;
 
+  /** 导出当前看到的正文（含未保存的草稿）为 Word */
+  const handleExportWord = async () => {
+    if (!docContent || exporting) return;
+    setExporting(true);
+    setExportError('');
+    try {
+      await exportArticleToWord({ title: article.title }, docContent);
+    } catch (err) {
+      console.error('[export-word] 导出失败', err);
+      setExportError(err instanceof Error ? err.message : '未知错误');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <div className={styles.page}>
       <div className={styles.topBar}>
@@ -252,20 +270,44 @@ export default function Article() {
           )}
           <span className={styles.crumbCurrent}>正文</span>
         </div>
-        {/* 只读模式没有可写操作：保存提示与删除按钮一并隐藏 */}
-        {writable && mode !== 'read' && (
-          <div className={styles.actions}>
-            {saveState !== 'idle' && (
-              <span className={styles.saveHint} data-state={saveState}>
-                {saveState === 'saving' ? '保存中…' : saveState === 'saved' ? '已保存' : '保存失败'}
-              </span>
-            )}
-            <button type="button" className={styles.deleteBtn} onClick={() => setConfirmOpen(true)}>
-              删除
-            </button>
-          </div>
-        )}
+        <div className={styles.actions}>
+          {/* 只读模式没有可写操作：保存提示与删除按钮一并隐藏，导出仍然保留 */}
+          {writable && mode !== 'read' && (
+            <>
+              {saveState !== 'idle' && (
+                <span className={styles.saveHint} data-state={saveState}>
+                  {saveState === 'saving'
+                    ? '保存中…'
+                    : saveState === 'saved'
+                      ? '已保存'
+                      : '保存失败'}
+                </span>
+              )}
+              <button
+                type="button"
+                className={styles.deleteBtn}
+                onClick={() => setConfirmOpen(true)}
+              >
+                删除
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            className={styles.exportBtn}
+            disabled={exporting || !docContent}
+            onClick={handleExportWord}
+          >
+            {exporting ? '导出中…' : '导出 Word'}
+          </button>
+        </div>
       </div>
+
+      {exportError && (
+        <div className={styles.exportError} role="alert">
+          导出失败：{exportError}
+        </div>
+      )}
 
       {/* 本机草稿提示：出现在「上次没存上」时，两个出口都要给——只提示不给出路等于拦路 */}
       {draft && writable && (

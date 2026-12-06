@@ -7,6 +7,7 @@ import mediaRoutes from './media.routes.js';
 import commentsRoutes from './comments.routes.js';
 import maintenanceRoutes from './maintenance.routes.js';
 import systemRoutes from './system.routes.js';
+import importRoutes from './import.routes.js';
 import * as taxonomyController from '../controllers/taxonomy.controller.js';
 
 const router = Router();
@@ -18,6 +19,7 @@ router.use('/articles', articlesRoutes);
 router.use('/trash', trashRoutes);
 router.use('/comments', commentsRoutes);
 router.use('/maintenance', maintenanceRoutes);
+router.use('/import', importRoutes);
 router.use('/', taxonomyRoutes);
 router.use('/', mediaRoutes);
 router.use('/', systemRoutes);
