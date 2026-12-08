@@ -1,3 +1,7 @@
+.rowWrap {
+  position: relative;
+}
+
 .row {
   display: block;
   padding: 16px 18px;
@@ -85,6 +89,46 @@
   color: @text-secondary;
 }
 
+/* 给右下角的操作按钮留出空间，避免和日期/阅读数挤在一起 */
+.rowMetaWithAction {
+  padding-right: 120px;
+}
+
+.rowActions {
+  position: absolute;
+  right: 16px;
+  bottom: 12px;
+  display: flex;
+  gap: 6px;
+}
+
+.actionBtn {
+  min-width: 52px;
+  padding: 2px 10px;
+  border: 1px solid @border-color;
+  border-radius: 6px;
+  background: var(--lw-paper, @bg-base);
+  color: @text-secondary;
+  font-size: 12px;
+  font-family: inherit;
+  line-height: 1.6;
+  cursor: var(--cursor-pointer, pointer);
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    opacity 0.15s ease;
+
+  &:hover:not(:disabled) {
+    border-color: @color-primary;
+    color: @color-primary;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
 .rowDate {
   margin-left: auto;
 }
@@ -125,4 +169,15 @@
 :global(.dark-mode) .rowMeta,
 :global(.dark-mode) .rowDate {
   color: var(--dm-text-tertiary, #6b7280);
+}
+
+:global(.dark-mode) .actionBtn {
+  background: color-mix(in srgb, var(--dm-bg-base, #121721) 82%, transparent);
+  border-color: var(--dm-border-light, #202837);
+  color: var(--dm-text-secondary, #9ca3af);
+}
+
+:global(.dark-mode) .actionBtn:hover:not(:disabled) {
+  border-color: @color-primary;
+  color: @color-primary;
 }

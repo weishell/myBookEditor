@@ -4,9 +4,22 @@ import { createPortal } from 'react-dom';
 import { CanvasBoard } from 'drawui-react';
 import type { Editor, Shape, EditorData } from 'drawui-core';
 import { useTranslation } from 'react-i18next';
+import { canWrite } from '@/data/store';
+import { toMediaUrl, uploadBinary } from '@/data/media';
 import { lockPageScroll } from '@/utils/scroll-lock';
 import 'drawui-react/styles.css';
 import styles from './Drawboard.module.less';
+
+/**
+ * 画板内图片统一走站内上传管线：
+ * 压缩 → /api/upload 落盘到 data/media/images → 返回站内绝对路径。
+ * 这样图形里存的是 /media/images/xxx，刷新后依然可访问；
+ * 不传 imageUpload 时 drawui 会退回 blob: 临时地址，刷新即丢图。
+ */
+const uploadDrawboardImage = async (file: File): Promise<string> => {
+  const { path } = await uploadBinary(file, 'images');
+  return toMediaUrl(path);
+};
 
 interface DrawboardEditorProps {
   /** 当前画板的初始图形数据（来自文档节点 attrs.data），用于回显已有图形 */
@@ -43,6 +56,8 @@ const DrawboardEditor: React.FC<DrawboardEditorProps> = ({
   const drawuiLanguage = i18n.language === 'en' ? 'en-US' : 'zh-CN';
   // 外部权限：阅读态只读，编辑态可编辑（可在画板内自行切换编辑/阅读）
   const permission = readOnly ? 'read' : 'edit';
+  // 只读/静态模式下没有上传接口，交给 drawui 的 blob 兜底（并保留它的临时图片提示）
+  const writable = canWrite();
 
   const doClose = useCallback(() => {
     // 只读打开时没有内容改动：既不回写数据（避免把平移/缩放当成内容变更），也不截图
@@ -157,6 +172,7 @@ const DrawboardEditor: React.FC<DrawboardEditorProps> = ({
           language={drawuiLanguage}
           permission={permission}
           showModeSwitch={!readOnly}
+          imageUpload={writable ? uploadDrawboardImage : undefined}
           onChange={(d: EditorData) => {
             // 阅读态下平移/缩放也会触发 onChange，不能当成内容变更回写文档
             if (readOnly || editorRef.current?.canEdit() === false) return;

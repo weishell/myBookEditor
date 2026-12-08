@@ -1,24 +1,30 @@
 # 画板（Drawboard）现状审查、优化清单与 draw.io 互通方案
 
+> 版本：2026-12-07（已按当前代码回填）
+> 图例：✅ 已完成 · 🟡 部分完成 · ⬜ 待做
 > 审查范围：`src/plugins/drawboard/`、`src/data/media.ts`、`server/services/drawboard.service.js`，以及 `drawui-core@0.7.0` / `drawui-react@0.7.0` 的公开 API。
 >
 > 对照参考：`src/plugins/drawio/`（项目里已有的 draw.io 嵌入块，可直接复用其存储与 SVG 处理思路）。
 >
-> 结论先行：**当前画板"能用"，但工程化程度不足**；**导出 .drawio 和导入 .drawio 都可行，但项目里尚未实现**，需要新增一层格式适配器。
+> 结论先行：**权限与阅读态已经补齐**；**图片持久化（`imageUpload`）、远程加载覆盖、崩溃恢复仍是 P0 缺口**；**导出/导入 .drawio 仍未实现**。
 
 ---
 
 ## 0. 结论速览
 
-| 问题                        | 结论                                                                                      | 优先级 |
-| --------------------------- | ----------------------------------------------------------------------------------------- | ------ |
-| 外部权限参数（read / edit） | 库已实现，但本项目**完全没有接入**；阅读态仍是静态图，不挂画布                            | P0     |
-| 画板文件导出到 draw.io      | **目前不能**；技术上可行，需要写 drawui Shape → mxGraph 的适配层                          | P1     |
-| 导入 .drawio 变成画板内容   | **目前不能**；主流基础图形/文本/连线可高保真映射，复杂样式需要降级策略                    | P1     |
-| 图片持久化                  | 未接 `imageUpload`，画板里粘贴/上传的图片是 `blob:` 临时地址，**刷新即丢**                | P0     |
-| 缩略图与预览                | 两套渲染链路、同步全量重绘、无缓存、无懒加载；图片/图标未预加载                           | P0     |
-| 保存可靠性                  | 已修一部分竞态，但仍存在页面卸载、远程加载覆盖、写两次文档等问题                          | P0     |
-| 性能                        | 大画板下预览渲染会阻塞主线程；存在无效 `getBoundingClientRect`、关闭时强制 PNG 编码等热点 | P1     |
+| 问题                        | 结论                                                                          | 状态  |
+| --------------------------- | ----------------------------------------------------------------------------- | ----- |
+| 外部权限参数（read / edit） | 已接入 `permission`；阅读态挂只读 `CanvasBoard`，可平移缩放                   | ✅    |
+| 阅读态渲染链路              | 阅读态与编辑态共用 `CanvasBoard`，不再只依赖静态 PNG                          | ✅    |
+| 画板文件导出到 draw.io      | **目前不能**；技术上可行，需要写 drawui Shape → mxGraph 的适配层              | ⬜ P1 |
+| 导入 .drawio 变成画板内容   | **目前不能**；主流基础图形/文本/连线可高保真映射，复杂样式需要降级策略        | ⬜ P1 |
+| 图片持久化                  | 未接 `imageUpload`，画板里粘贴/上传的图片是 `blob:` 临时地址，**刷新即丢**    | ⬜ P0 |
+| 缩略图与预览                | 卡片缩略图仍是同步全量重绘、无缓存、无懒加载；图片/图标未预加载               | ⬜ P0 |
+| 保存可靠性                  | Esc 已让位快捷键抽屉；页面卸载、远程加载覆盖、写两次文档、错误静默仍未处理    | 🟡 P0 |
+| 性能                        | 关闭时强制 PNG 编码已修；仍有无效 `getBoundingClientRect`、死代码、缩略图阻塞 | 🟡 P1 |
+| Word 导出里的画板           | 当前导出为占位文字；需要先有画板快照/PNG 能力                                 | ⬜ P1 |
+
+**本轮已修复**：外部权限与只读画布、Esc 让位快捷键抽屉、`onSnapshot` 为空时不再编码 PNG。
 
 ---
 
@@ -58,7 +64,7 @@
 
 - `attrs.data` 是旧格式的内联数据，`attrs.src` 是新格式的独立文件路径。
 - `liveData` 只在关闭后刷新；编辑期间只写 `liveDataRef`。
-- 阅读态不挂 `CanvasBoard`，只渲染 `DrawboardPreview` 的静态 PNG。
+- 阅读态挂只读 `CanvasBoard`（`permission="read"`）；卡片缩略图仍用 `DrawboardPreview` 的静态 PNG。
 - 画板的 JSON 就是 `Shape[]`，没有版本号、没有 schema 校验。
 
 ### 1.3 已经具备的能力
@@ -73,7 +79,7 @@
 | 本地落盘             | 有           | 关闭时保存到 `data/media/drawboards`                                                                           |
 | drawui 原生能力      | 有           | 约 50 个 ShapeType、29 个图形接口；支持表格、思维导图、UML、图标、图片、连线、富文本、模板、撤销、网格、主题等 |
 | drawui 原生导出/导入 | 有，但入口深 | 工具栏自带 PNG/SVG/PDF 下载、JSON 下载与 JSON 导入（`downloadImage` / `downloadJSON` / `importJSON`）          |
-| 只读预览             | 有           | 静态 PNG，可看不可动，不支持平移/缩放/点链接                                                                   |
+| 只读预览             | 有           | 阅读态挂只读 `CanvasBoard`，可平移缩放；卡片缩略图仍用静态 PNG                                                 |
 | draw.io 格式互通     | 无           | 既不能导出 `.drawio`，也不能导入 `.drawio`                                                                     |
 
 ---
@@ -82,33 +88,33 @@
 
 ### 2.1 P0：会丢内容或直接违背需求
 
-| 编号 | 问题                                 | 位置                                                                                                                                 | 影响                                                                                                                                 | 建议                                                                                                                                |
-| ---- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| P0-1 | **图片没有接 `imageUpload`**         | [DrawboardEditor.tsx](../src/plugins/drawboard/DrawboardEditor.tsx#L154-L162) 只传了 `data/themeColor/language/onChange/onReady`     | drawui 会退回 `URL.createObjectURL(file)`，图形带 `temporary: true`，**刷新页面图片全部失效**                                        | 接入现有媒体上传接口，拿到永久 URL；保存前用 `collectTemporaryImageSrcs` 检查残留临时图片并提示                                     |
-| P0-2 | **外部权限参数未接入**               | 同一处；阅读态在 [L136-L147](../src/plugins/drawboard/DrawboardEditor.tsx#L136-L147) 直接换成静态预览                                | 外部无法传 `read/edit`；阅读态不能平移缩放点链接；编辑态内部切换按钮被退出栏遮住                                                     | 见第 5 节方案 A/B；至少把 `permission` 如实传入                                                                                     |
-| P0-3 | **Esc 捕获会打断就地文字编辑**       | [DrawboardEditor.tsx](../src/plugins/drawboard/DrawboardEditor.tsx#L83-L93) 用 `addEventListener('keydown', ..., true)` 捕获阶段监听 | 双击图形编辑文字时按 Esc，drawui 自己的 "退出文字编辑" 收不到事件，整个画板被关闭                                                    | 判断事件是否发生在 `input/textarea/contenteditable` 或 drawui 文字编辑层，是则放行                                                  |
-| P0-4 | **远程加载可能覆盖编辑中的最新数据** | [Drawboard.tsx](../src/plugins/drawboard/Drawboard.tsx#L82-L101)：`loadDrawboard` 回来后无条件写 `liveDataRef.current`               | 打开旧画板后立刻开始画，若远程加载较慢此时才返回，会把用户刚画的内容覆盖；关闭时提交的是旧文件内容                                   | 加载回调里加 `if (editingRef.current \|\| dirtyRef.current) return`；或用 `AbortController` 在进入编辑时取消加载                    |
-| P0-5 | **预览和编辑态不是同一条渲染链路**   | [DrawboardPreview.tsx](../src/plugins/drawboard/DrawboardPreview.tsx)                                                                | `renderToCanvas` 是同步快照，不等图片/图标加载，图片会画成打叉占位块、图标画成虚线占位框；`keepMainCluster` 还会剔除"远离主簇"的图形 | 方案一：阅读态直接挂只读 `CanvasBoard`；方案二：给预览补图片/图标预加载并去掉主簇过滤                                               |
-| P0-6 | **保存仍有两个窗口**                 | [Drawboard.tsx](../src/plugins/drawboard/Drawboard.tsx#L113-L150)                                                                    | ① 页面直接关闭/刷新时，异步 `fetch` 可能被中断；② 每次关闭先内联写一次 `attrs.data`、成功后再写 `src`，产生两次文档变更/两条撤销记录 | 页面卸载用 `visibilitychange/pagehide` + `fetch(keepalive)` 或 `sendBeacon`；文档写入用 `Editor.withoutSaving` 包裹，避免污染撤销栈 |
-| P0-7 | **远程加载失败被静默吞掉**           | 同 L96-L98：`catch(() => setRemoteShapes([]))`                                                                                       | 文件损坏/网络失败时画板直接变空白，用户以为内容丢了                                                                                  | 增加错误态 + 重试按钮；保留 `attrs.src`，不要覆盖成空数组                                                                           |
+| 编号    | 问题                                           | 位置                                                                                                                                                      | 影响                                                                                                                                 | 建议                                                                                                                                |
+| ------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| P0-1 ⬜ | **图片没有接 `imageUpload`**                   | [DrawboardEditor.tsx](../src/plugins/drawboard/DrawboardEditor.tsx#L154-L162) 只传了 `data/themeColor/language/onChange/onReady`                          | drawui 会退回 `URL.createObjectURL(file)`，图形带 `temporary: true`，**刷新页面图片全部失效**                                        | 接入现有媒体上传接口，拿到永久 URL；保存前用 `collectTemporaryImageSrcs` 检查残留临时图片并提示                                     |
+| P0-2 ✅ | **外部权限参数已接入**                         | [DrawboardEditor.tsx](../src/plugins/drawboard/DrawboardEditor.tsx)：外层 `read/edit` 已映射到 `permission`，阅读态挂只读 `CanvasBoard`                   | 已按方案 A 解决：只读时不能修改，仍可平移/缩放查看                                                                                   | 保持；后续只补「权限从 edit 降为 read 时先落盘再锁定」                                                                              |
+| P0-3 🟡 | **Esc 仅让位快捷键抽屉，仍会打断就地文字编辑** | [DrawboardEditor.tsx](../src/plugins/drawboard/DrawboardEditor.tsx#L83-L93) 用 `addEventListener('keydown', ..., true)` 捕获阶段监听                      | 双击图形编辑文字时按 Esc，drawui 自己的 "退出文字编辑" 收不到事件，整个画板被关闭                                                    | 判断事件是否发生在 `input/textarea/contenteditable` 或 drawui 文字编辑层，是则放行                                                  |
+| P0-4 ⬜ | **远程加载可能覆盖编辑中的最新数据**           | [Drawboard.tsx](../src/plugins/drawboard/Drawboard.tsx#L82-L101)：`loadDrawboard` 回来后无条件写 `liveDataRef.current`                                    | 打开旧画板后立刻开始画，若远程加载较慢此时才返回，会把用户刚画的内容覆盖；关闭时提交的是旧文件内容                                   | 加载回调里加 `if (editingRef.current \|\| dirtyRef.current) return`；或用 `AbortController` 在进入编辑时取消加载                    |
+| P0-5 ✅ | **阅读态已改用只读 CanvasBoard**               | [DrawboardEditor.tsx](../src/plugins/drawboard/DrawboardEditor.tsx)；卡片缩略图仍走 [DrawboardPreview.tsx](../src/plugins/drawboard/DrawboardPreview.tsx) | 阅读态问题已解决；卡片缩略图仍是同步快照，不等图片/图标加载，且 `keepMainCluster` 会剔除"远离主簇"的图形                             | 阅读态保持；缩略图后续补图片/图标预加载，并评估是否去掉主簇过滤                                                                     |
+| P0-6 ⬜ | **保存仍有两个窗口**                           | [Drawboard.tsx](../src/plugins/drawboard/Drawboard.tsx#L113-L150)                                                                                         | ① 页面直接关闭/刷新时，异步 `fetch` 可能被中断；② 每次关闭先内联写一次 `attrs.data`、成功后再写 `src`，产生两次文档变更/两条撤销记录 | 页面卸载用 `visibilitychange/pagehide` + `fetch(keepalive)` 或 `sendBeacon`；文档写入用 `Editor.withoutSaving` 包裹，避免污染撤销栈 |
+| P0-7 ⬜ | **远程加载失败被静默吞掉**                     | 同 L96-L98：`catch(() => setRemoteShapes([]))`                                                                                                            | 文件损坏/网络失败时画板直接变空白，用户以为内容丢了                                                                                  | 增加错误态 + 重试按钮；保留 `attrs.src`，不要覆盖成空数组                                                                           |
 
 ### 2.2 P1：体验、维护性与数据安全
 
-| 编号  | 问题                         | 位置                                                                                                                                                                                                                                        | 影响                                                                  | 建议                                                                                                                |
-| ----- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| P1-1  | **关闭时强制生成整幅 PNG**   | [DrawboardEditor.tsx](../src/plugins/drawboard/DrawboardEditor.tsx#L56-L76)：`onSnapshotRef.current?.(main.toDataURL('image/png'))` 的参数会先求值                                                                                          | 即使父组件没传 `onSnapshot`，`toDataURL` 也会执行；大画板关闭明显卡顿 | 先判断 `onSnapshotRef.current` 再编码；或直接删除这段已无调用方的逻辑                                               |
-| P1-2  | **渲染期读布局**             | [Drawboard.tsx](../src/plugins/drawboard/Drawboard.tsx#L291)：`const bounds = cardRef.current?.getBoundingClientRect()`，且 `bounds` 未被使用                                                                                               | 每次渲染强制同步布局                                                  | 删除该死变量；确需尺寸时用 `useLayoutEffect` + `ResizeObserver`                                                     |
-| P1-3  | **死代码与无用探针**         | [drawboard-fit.ts](../src/plugins/drawboard/drawboard-fit.ts)：`measureContentRect` / `resolveContentRect` / `cameraForRect` / `probeRenderer` 无调用方                                                                                     | 增加包体、误导维护者                                                  | 删除；仅保留 `estimateContentRect` 与 `keepMainCluster`                                                             |
-| P1-4  | **文案硬编码中文**           | [DrawboardEditor.tsx](../src/plugins/drawboard/DrawboardEditor.tsx#L117) 的"只读预览 · Esc 退出"；[Drawboard.tsx](../src/plugins/drawboard/Drawboard.tsx#L312) 与 [L339](../src/plugins/drawboard/Drawboard.tsx#L339) 的 `title="添加评论"` | 多语言环境不可用                                                      | 收进 i18n 词典                                                                                                      |
-| P1-5  | **服务端没有校验与原子写**   | [drawboard.service.js](../server/services/drawboard.service.js)                                                                                                                                                                             | 任意大 JSON 都能写入；写一半崩溃会留下坏文件；并发保存互相覆盖        | 限制请求体大小与图形数量；`tmp` 写入后 `rename`；保存前校验 `Shape[]` 基本结构；加 `ETag/If-Match` 或版本号检测冲突 |
-| P1-6  | **没有版本历史**             | 全链路                                                                                                                                                                                                                                      | 误操作/误保存无法回滚                                                 | 保存时按内容哈希留最近 N 个版本；或在画板内提供"历史快照"                                                           |
-| P1-7  | **没有崩溃恢复**             | 编辑期只写内存 ref                                                                                                                                                                                                                          | 浏览器崩溃/误关标签，整场编辑丢失                                     | 编辑期每 5 到 10 秒把 `liveDataRef` 写 `sessionStorage`，重新打开时提示恢复                                         |
-| P1-8  | **缩略图不持久化**           | `DrawboardPreview` 每次挂载重算                                                                                                                                                                                                             | 长文档滚动/切换页面重复解码、重复渲染                                 | 以内容哈希为 key 缓存缩略图，存 IndexedDB 或服务端旁路文件                                                          |
-| P1-9  | **没有画板标题/描述/标签**   | 数据模型只有 `attrs`                                                                                                                                                                                                                        | 多个画板难管理，导出文件也只能叫 `drawui`                             | 增加 `title`、`description`；导出时用标题做文件名                                                                   |
-| P1-10 | **评论只到块级**             | `blockRangeKey(element.id)`                                                                                                                                                                                                                 | 无法针对某个图形讨论                                                  | 评论锚点增加 `shapeId`；选中图形时展示对应评论                                                                      |
-| P1-11 | **主题色与页面背景不持久化** | `themeColor="#3b82f6"` 硬编码                                                                                                                                                                                                               | 用户无法统一画板风格，夜间模式也可能突兀                              | 把主题、背景、网格开关存进 attrs；或跟随文档主题                                                                    |
-| P1-12 | **阅读态能力被砍得太狠**     | 静态图                                                                                                                                                                                                                                      | 不能平移、缩放、点链接，也不能看小地图                                | 与 P0-2 一起解决；推荐阅读态挂只读 `CanvasBoard`                                                                    |
-| P1-13 | **没有导出入口与文件命名**   | 工具栏只有原生下拉                                                                                                                                                                                                                          | 用户找不到"导成 draw.io/PNG/PDF"的明确入口                            | 全屏头部增加"导出"菜单，卡片工具栏增加"导出"快捷项                                                                  |
+| 编号     | 问题                           | 位置                                                                                                                                                                                                                                        | 影响                                                                  | 建议                                                                                                         |
+| -------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| P1-1 ✅  | **关闭时已按需生成 PNG**       | [DrawboardEditor.tsx](../src/plugins/drawboard/DrawboardEditor.tsx#L56-L76)：`onSnapshotRef.current?.(main.toDataURL('image/png'))` 的参数会先求值                                                                                          | 即使父组件没传 `onSnapshot`，`toDataURL` 也会执行；大画板关闭明显卡顿 | 先判断 `onSnapshotRef.current` 再编码；或直接删除这段已无调用方的逻辑                                        |
+| P1-2 ⬜  | **渲染期读布局**               | [Drawboard.tsx](../src/plugins/drawboard/Drawboard.tsx#L291)：`const bounds = cardRef.current?.getBoundingClientRect()`，且 `bounds` 未被使用                                                                                               | 每次渲染强制同步布局                                                  | 删除该死变量；确需尺寸时用 `useLayoutEffect` + `ResizeObserver`                                              |
+| P1-3 ⬜  | **死代码与无用探针**           | [drawboard-fit.ts](../src/plugins/drawboard/drawboard-fit.ts)：`measureContentRect` / `resolveContentRect` / `cameraForRect` / `probeRenderer` 无调用方                                                                                     | 增加包体、误导维护者                                                  | 删除；仅保留 `estimateContentRect` 与 `keepMainCluster`                                                      |
+| P1-4 ⬜  | **文案硬编码中文**             | [DrawboardEditor.tsx](../src/plugins/drawboard/DrawboardEditor.tsx#L117) 的"只读预览 · Esc 退出"；[Drawboard.tsx](../src/plugins/drawboard/Drawboard.tsx#L312) 与 [L339](../src/plugins/drawboard/Drawboard.tsx#L339) 的 `title="添加评论"` | 多语言环境不可用                                                      | 收进 i18n 词典                                                                                               |
+| P1-5 ⬜  | **服务端没有校验与原子写**     | [drawboard.service.js](../server/services/drawboard.service.js)                                                                                                                                                                             | 任意大 JSON 都能写入；写一半崩溃会留下坏文件                          | 限制请求体大小与图形数量；`tmp` 写入后 `rename`；保存前校验 `Shape[]` 基本结构（单人使用，不做并发冲突检测） |
+| P1-6 ⬜  | **没有版本历史**               | 全链路                                                                                                                                                                                                                                      | 误操作/误保存无法回滚                                                 | 保存时按内容哈希留最近 N 个版本；或在画板内提供"历史快照"                                                    |
+| P1-7 ⬜  | **没有崩溃恢复**               | 编辑期只写内存 ref                                                                                                                                                                                                                          | 浏览器崩溃/误关标签，整场编辑丢失                                     | 编辑期每 5 到 10 秒把 `liveDataRef` 写 `sessionStorage`，重新打开时提示恢复                                  |
+| P1-8 ⬜  | **缩略图不持久化**             | `DrawboardPreview` 每次挂载重算                                                                                                                                                                                                             | 长文档滚动/切换页面重复解码、重复渲染                                 | 以内容哈希为 key 缓存缩略图，存 IndexedDB 或服务端旁路文件                                                   |
+| P1-9 ⬜  | **没有画板标题/描述/标签**     | 数据模型只有 `attrs`                                                                                                                                                                                                                        | 多个画板难管理，导出文件也只能叫 `drawui`                             | 增加 `title`、`description`；导出时用标题做文件名                                                            |
+| P1-10 ⬜ | **评论只到块级**               | `blockRangeKey(element.id)`                                                                                                                                                                                                                 | 无法针对某个图形讨论                                                  | 评论锚点增加 `shapeId`；选中图形时展示对应评论                                                               |
+| P1-11 ⬜ | **主题色与页面背景不持久化**   | `themeColor="#3b82f6"` 硬编码                                                                                                                                                                                                               | 用户无法统一画板风格，夜间模式也可能突兀                              | 把主题、背景、网格开关存进 attrs；或跟随文档主题                                                             |
+| P1-12 ✅ | **阅读态已可平移缩放**         | 只读 `CanvasBoard`                                                                                                                                                                                                                          | 已解决：阅读态可平移、缩放查看                                        | 保持；如后续需要小地图，再单独评估                                                                           |
+| P1-13 ⬜ | **没有统一导出入口与文件命名** | 工具栏只有原生下拉                                                                                                                                                                                                                          | 用户找不到"导成 draw.io/PNG/PDF"的明确入口                            | 全屏头部增加"导出"菜单，卡片工具栏增加"导出"快捷项                                                           |
 
 ### 2.3 P2：库侧问题（建议反馈给 drawui）
 
@@ -127,20 +133,22 @@
 
 ### 3.1 P0：直接影响可用性
 
-1. **图片上传接入**
+1. **图片上传接入**（⬜ 未做，P0）
    - 用项目现有上传接口实现 `imageUpload`。
    - 对历史 `temporary` 图片做迁移：打开时检测、提示、批量转存。
-2. **权限接入**
+2. **权限接入**（✅ 已完成）
    - 外层文档 read → 画板 `permission="read"`；外层 edit → `permission="edit"`。
    - 明确"画板内部切换"是否可见：`showModeSwitch` 由产品决定。
-3. **`.drawio` 导出**
+3. **`.drawio` 导出**（⬜ 未做，P1）
    - 先做单向、可降级的导出；保持"我们的 JSON 是唯一真源"。
-4. **`.drawio` 导入**
+4. **`.drawio` 导入**（⬜ 未做，P1）
    - 先支持未压缩 XML、基础图形、文本、连线、分组；复杂图形给降级选项。
-5. **崩溃恢复**
+5. **崩溃恢复**（⬜ 未做，P1）
    - 编辑期定时写 `sessionStorage`；重进画板时提示恢复。
-6. **缩略图缓存**
+6. **缩略图缓存**（⬜ 未做，P1）
    - 内容哈希 + 本地缓存，避免长文档重复渲染。
+7. **画板快照导出**（⬜ 未做，P1）
+   - 为「Word 导出」提供 PNG：优先复用编辑器 `getContentBounds` + 离屏渲染，失败再降级占位。
 
 ### 3.2 P1：把体验补齐
 
@@ -241,7 +249,9 @@
 
 ## 5. 权限参数接入方案（补充上一轮结论）
 
-### 方案 A：阅读态也挂 `CanvasBoard`（推荐，能力完整）
+> 状态：✅ 已按方案 A 实施（阅读态挂只读 `CanvasBoard`）；方案 B 仅作为历史备选保留。
+
+### 方案 A：阅读态也挂 `CanvasBoard`（已采用）
 
 ```tsx
 <CanvasBoard
@@ -263,7 +273,7 @@
 
 - 外部 `read`：只能平移、缩放、点链接，不能选中/拖动/编辑；
 - 外部 `edit`：可以在画板内部切"编辑/阅读"，切回编辑需要用户手动操作；
-- 缩略图与编辑态统一走同一个 Renderer，图片/图标加载机制一致，不再出现"预览和实际不一样"。
+- 阅读态与编辑态统一走 `CanvasBoard`；卡片缩略图仍走 `DrawboardPreview`（这一块尚未统一）。
 
 注意：
 
@@ -561,16 +571,20 @@ draw.io 会重写 XML，普通自定义属性可能丢失。建议二选一：
 
 ## 7. 建议路线图
 
-| 阶段 | 内容                                                                                       | 产出                                    |
-| ---- | ------------------------------------------------------------------------------------------ | --------------------------------------- |
-| P0   | 接 `imageUpload`；修 Esc 冲突、远程加载覆盖；关闭时避免无用 PNG 编码；删除死代码；加错误态 | 不再丢图片、不再丢编辑、关闭不卡        |
-| P0   | 权限参数接入（方案 A 或 B）；统一预览与编辑的图片/图标加载                                 | 阅读/编辑行为符合预期                   |
-| P1   | 缩略图缓存 + 懒加载 + 加载缓存；包体拆分                                                   | 长文档流畅、首屏变轻                    |
-| P1   | drawio 导出 MVP：基础图形、文本、连线、图片、分组、未压缩 XML                              | 可下载 `.drawio` 并在 diagrams.net 打开 |
-| P1   | drawio 导入 MVP：未压缩 XML、基础图形、文本、连线、分组、降级报告                          | 可把常见 draw.io 文件变成原生画板       |
-| P2   | 压缩 XML、多页、可编辑 SVG/PNG、元数据往返                                                 | 互通覆盖面提升                          |
-| P2   | 版本历史、崩溃恢复、只读分享、图形级评论                                                   | 产品能力补齐                            |
-| P2   | 多页画板、图层、移动端、无障碍                                                             | 长期演进                                |
+| 优先级 | 内容                                                              | 状态 |
+| ------ | ----------------------------------------------------------------- | ---- |
+| P0     | 接 `imageUpload` + 历史临时图迁移                                 | ⬜   |
+| P0     | Esc 在文字编辑层让位（当前只让位快捷键抽屉）                      | 🟡   |
+| P0     | 远程加载不覆盖编辑数据 + 加载失败错误态/重试                      | ⬜   |
+| P0     | 权限与阅读态（只读 `CanvasBoard`）                                | ✅   |
+| P1     | 关闭按需截图（已修）；删除 `getBoundingClientRect`/死代码（未做） | 🟡   |
+| P1     | 缩略图缓存 + IntersectionObserver 懒加载 + 请求去重               | ⬜   |
+| P1     | drawio 导出 MVP：基础图形、文本、连线、图片、分组、未压缩 XML     | ⬜   |
+| P1     | drawio 导入 MVP：未压缩 XML、基础图形、文本、连线、分组、降级报告 | ⬜   |
+| P1     | Word 导出中的画板快照（PNG 嵌入）                                 | ⬜   |
+| P2     | 压缩 XML、多页、可编辑 SVG/PNG、元数据往返                        | ⬜   |
+| P2     | 版本历史、崩溃恢复、只读分享、图形级评论                          | ⬜   |
+| P2     | 多页画板、图层、移动端、无障碍                                    | ⬜   |
 
 ---
 
@@ -578,8 +592,8 @@ draw.io 会重写 XML，普通自定义属性可能丢失。建议二选一：
 
 ### 权限
 
-- [ ] 文档只读时，画板无法通过鼠标、键盘、粘贴、拖放、双击、右键修改任何图形。
-- [ ] 文档可编辑时，画板内部可以切到阅读再切回编辑。
+- [x] 文档只读时，画板无法通过鼠标、键盘、粘贴、拖放、双击、右键修改任何图形。
+- [x] 文档可编辑时，画板内部可以切到阅读再切回编辑。
 - [ ] 外部把权限从 edit 降为 read 时，正在编辑的内容先落盘再锁定。
 - [ ] 外部权限变化时，宿主 UI 与实际画板状态一致。
 
@@ -594,7 +608,7 @@ draw.io 会重写 XML，普通自定义属性可能丢失。建议二选一：
 ### 性能
 
 - [ ] 100 个画板的文档首屏不渲染视口外缩略图。
-- [ ] 关闭全屏的响应不被 PNG 编码阻塞。
+- [x] 关闭全屏的响应不被 PNG 编码阻塞。
 - [ ] 200 个图形以上的画板缩略图有降级策略，不出现长时间白屏。
 - [ ] 切换页面时重复进入同一画板不重复请求文件。
 
@@ -605,6 +619,12 @@ draw.io 会重写 XML，普通自定义属性可能丢失。建议二选一：
 - [ ] 不支持的图形有明确清单，不会静默丢失。
 - [ ] 导入失败不破坏原画板。
 - [ ] 压缩 XML、多页文件、分组、连线锚点有对应测试。
+
+### 导出
+
+- [ ] Word 导出中的画板为 PNG 图片，或明确标注占位并有提示。
+- [ ] 画板快照不阻塞主线程，大画板有超时/降级。
+- [ ] 导出文件命名使用画板标题，而不是 `drawui`。
 
 ---
 
@@ -643,11 +663,12 @@ draw.io 会重写 XML，普通自定义属性可能丢失。建议二选一：
 
 在开始实现前，需要确认：
 
-1. **阅读态方案**：阅读态挂只读 `CanvasBoard`（方案 A），还是继续静态预览（方案 B）。
-2. **权限定位**：只作为 UI 约束，还是要求服务端也做只读校验。
-3. **drawio 导出保真目标**：只求"能在 draw.io 打开并继续编辑"，还是要求往返无损（需要元数据页）。
-4. **导入降级策略**：不支持的图形默认近似、跳过，还是转为图片。
-5. **是否需要多页画板**：这会影响 drawio 多页文件的导入模型。
-6. **是否引入解压依赖**：优先用浏览器 `DecompressionStream('deflate-raw')`，旧浏览器再引入 `fflate`。
+1. **阅读态方案**：✅ 已选方案 A——阅读态挂只读 `CanvasBoard`；卡片缩略图继续用静态 PNG。
+2. **权限定位**：暂按 UI 约束处理（`permission` 只是 UI 层），服务端只读校验未做。
+3. **drawio 导出保真目标**：⬜ 只求"能在 draw.io 打开并继续编辑"，还是要求往返无损（需要元数据页）。
+4. **导入降级策略**：⬜ 不支持的图形默认近似、跳过，还是转为图片。
+5. **是否需要多页画板**：⬜ 这会影响 drawio 多页文件的导入模型。
+6. **是否引入解压依赖**：⬜ 优先用浏览器 `DecompressionStream('deflate-raw')`，旧浏览器再引入 `fflate`。
+7. **画板快照是否本期做**：⬜ Word 导出目前把画板降级为占位文字；若要做成图片，需要先实现离屏渲染快照。
 
 以上确认后再进入实现，避免在不明确的目标下做出错误的兼容层。

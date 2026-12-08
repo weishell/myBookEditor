@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type DragEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Pagination } from 'antd';
+import { Modal, Pagination } from 'antd';
+import type { Descendant } from 'slate';
 import {
   ARTICLE_PAGE_SIZE,
   getAllArticles,
@@ -8,9 +9,13 @@ import {
   getArticlesByTag,
   getCategory,
   getTag,
+  type ArticleIndex,
 } from '@/data/articles';
+import { loadArticleContent, saveArticleContent } from '@/data/bootstrap';
 import { canWrite } from '@/data/store';
 import { detectImportKind, importDocumentFile } from '@/data/import-document';
+import { repairDocument, type RepairIssue } from '@/data/repair-document';
+import { duplicateArticle } from '@/data/duplicate-article';
 import ArticleRow from './ArticleRow';
 import NotFound from './NotFound';
 import styles from './ArticleList.module.less';
@@ -36,6 +41,16 @@ export default function ArticleList({ kind }: { kind: 'category' | 'tag' | 'all'
     text: string;
     articleId?: string;
     error?: boolean;
+  } | null>(null);
+  // 修复流程：先只读检查，确认后才写库
+  const [repairingId, setRepairingId] = useState<string | null>(null);
+  const [repairSaving, setRepairSaving] = useState(false);
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<{ text: string; error?: boolean } | null>(null);
+  const [repairTarget, setRepairTarget] = useState<{
+    article: ArticleIndex;
+    issues: RepairIssue[];
+    content: Descendant[];
   } | null>(null);
 
   const articles = useMemo(() => {
@@ -107,6 +122,69 @@ export default function ArticleList({ kind }: { kind: 'category' | 'tag' | 'all'
       });
     } finally {
       setImporting(false);
+    }
+  };
+
+  /** 第一步：只读检查，不写库；健康就提示，有问题才弹二次确认 */
+  const handleRepairCheck = async (article: ArticleIndex) => {
+    if (repairingId || repairSaving) return;
+    setRepairingId(article.id);
+    setActionNotice(null);
+    try {
+      const content = await loadArticleContent(article.id);
+      const result = repairDocument(content);
+      if (!result.issues.length) {
+        setActionNotice({ text: `「${article.title}」未发现结构异常` });
+        return;
+      }
+      setRepairTarget({ article, issues: result.issues, content: result.content });
+    } catch (err) {
+      setActionNotice({
+        text: `检查失败：${err instanceof Error ? err.message : String(err)}`,
+        error: true,
+      });
+    } finally {
+      setRepairingId(null);
+    }
+  };
+
+  /** 第二步：用户确认后才保存修复结果 */
+  const handleRepairConfirm = async () => {
+    if (!repairTarget || repairSaving) return;
+    setRepairSaving(true);
+    try {
+      await saveArticleContent(repairTarget.article.id, repairTarget.content);
+      setActionNotice({
+        text: `已修复「${repairTarget.article.title}」的 ${repairTarget.issues.length} 处结构问题`,
+      });
+      setRepairTarget(null);
+    } catch (err) {
+      setActionNotice({
+        text: `修复保存失败：${err instanceof Error ? err.message : String(err)}`,
+        error: true,
+      });
+    } finally {
+      setRepairSaving(false);
+    }
+  };
+
+  /** 复制副本：正文和画板文件都会独立复制，用作手动备份 */
+  const handleDuplicate = async (article: ArticleIndex) => {
+    if (duplicatingId) return;
+    setDuplicatingId(article.id);
+    setActionNotice(null);
+    try {
+      const copy = await duplicateArticle(article.id);
+      setActionNotice({ text: `已创建副本「${copy.title}」` });
+      // 数据层是原地更新，手动触发列表重算，让副本立刻出现
+      setListVersion((v) => v + 1);
+    } catch (err) {
+      setActionNotice({
+        text: `复制失败：${err instanceof Error ? err.message : String(err)}`,
+        error: true,
+      });
+    } finally {
+      setDuplicatingId(null);
     }
   };
 
@@ -209,13 +287,30 @@ export default function ArticleList({ kind }: { kind: 'category' | 'tag' | 'all'
         </div>
       )}
 
+      {actionNotice && (
+        <div
+          className={actionNotice.error ? styles.importError : styles.importStatus}
+          role="status"
+          aria-live="polite"
+        >
+          {actionNotice.text}
+        </div>
+      )}
+
       {pageArticles.length === 0 ? (
         <div className={styles.empty}>{kind === 'all' ? '还没有文章' : '该分类下暂时没有文章'}</div>
       ) : (
         <>
           <div className={styles.list}>
             {pageArticles.map((a) => (
-              <ArticleRow key={a.id} article={a} />
+              <ArticleRow
+                key={a.id}
+                article={a}
+                onRepair={writable ? (article) => void handleRepairCheck(article) : undefined}
+                repairing={repairingId === a.id}
+                onDuplicate={writable ? (article) => void handleDuplicate(article) : undefined}
+                duplicating={duplicatingId === a.id}
+              />
             ))}
           </div>
           {total > pageSize && (
@@ -238,6 +333,40 @@ export default function ArticleList({ kind }: { kind: 'category' | 'tag' | 'all'
           <div className={styles.dropCard}>松开鼠标导入 .md / .docx</div>
         </div>
       )}
+
+      <Modal
+        open={!!repairTarget}
+        title="修复这篇文档？"
+        okText="修复并保存"
+        cancelText="取消"
+        confirmLoading={repairSaving}
+        onOk={handleRepairConfirm}
+        onCancel={() => {
+          if (!repairSaving) setRepairTarget(null);
+        }}
+      >
+        {repairTarget && (
+          <>
+            <p>
+              检测到「{repairTarget.article.title}」有 {repairTarget.issues.length}{' '}
+              处结构问题，修复后会直接保存到服务器：
+            </p>
+            <ul className={styles.repairIssues}>
+              {repairTarget.issues.slice(0, 8).map((issue, index) => (
+                <li key={`${issue.path}-${index}`}>
+                  <strong>{issue.path}</strong>：{issue.problem}（{issue.fix}）
+                </li>
+              ))}
+            </ul>
+            {repairTarget.issues.length > 8 && (
+              <p className={styles.repairMore}>还有 {repairTarget.issues.length - 8} 处未列出…</p>
+            )}
+            <p className={styles.repairWarning}>
+              修复只能补空节点。如果原文文字已经不在数据里，无法恢复，建议先确认是否有备份。
+            </p>
+          </>
+        )}
+      </Modal>
     </div>
   );
 }

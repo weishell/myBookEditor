@@ -19,6 +19,7 @@ import {
 } from '@/data/bootstrap';
 import { clearDraft, flushDraft, hasDraft, loadDraft, queueDraft, type Draft } from '@/data/draft';
 import { exportArticleToWord } from '@/data/export-word';
+import { exportArticleToMarkdown } from '@/data/export-markdown';
 import NotFound from './NotFound';
 import styles from './Article.module.less';
 
@@ -117,6 +118,7 @@ export default function Article() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [exportingMd, setExportingMd] = useState(false);
   const [exportError, setExportError] = useState('');
   // 本机草稿：只要服务器没确认保存，这里就一定有一份最新正文（见 data/draft.ts 的不变量）
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -254,6 +256,21 @@ export default function Article() {
     }
   };
 
+  /** 导出当前看到的正文（含未保存的草稿）为 Markdown，与导入形成往返 */
+  const handleExportMarkdown = async () => {
+    if (!docContent || exportingMd) return;
+    setExportingMd(true);
+    setExportError('');
+    try {
+      await exportArticleToMarkdown({ title: article.title, summary: article.summary }, docContent);
+    } catch (err) {
+      console.error('[export-markdown] 导出失败', err);
+      setExportError(err instanceof Error ? err.message : '未知错误');
+    } finally {
+      setExportingMd(false);
+    }
+  };
+
   return (
     <div className={styles.page}>
       <div className={styles.topBar}>
@@ -292,6 +309,14 @@ export default function Article() {
               </button>
             </>
           )}
+          <button
+            type="button"
+            className={styles.exportBtn}
+            disabled={exportingMd || !docContent}
+            onClick={handleExportMarkdown}
+          >
+            {exportingMd ? '导出中…' : '导出 Markdown'}
+          </button>
           <button
             type="button"
             className={styles.exportBtn}

@@ -142,6 +142,27 @@ export function listTrashEntries() {
   return entries;
 }
 
+/**
+ * 轻量列举回收站文件：只读文件名和 mtime，不解析 JSON。
+ * 过期清理只需要删除时间，没必要为每个文件反序列化整篇正文。
+ */
+export function listTrashFiles() {
+  ensureArticleDirs();
+  const files = fs.readdirSync(TRASH_DIR).filter((f) => f.endsWith('.json') && !f.endsWith('.tmp'));
+
+  const entries = [];
+  for (const name of files) {
+    try {
+      const stat = fs.statSync(path.join(TRASH_DIR, name));
+      const meta = parseTrashName(name);
+      entries.push({ name, deletedAt: meta?.deletedAt ?? stat.mtime.toISOString() });
+    } catch {
+      continue; // 列举期间被删掉
+    }
+  }
+  return entries;
+}
+
 /** 恢复：把文件从回收站移回 data/articles/，返回文章数据供重建索引 */
 export function restoreTrashEntry(name) {
   const safe = assertTrashName(name);

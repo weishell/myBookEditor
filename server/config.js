@@ -13,6 +13,11 @@ export const DATA_DIR = path.join(ROOT_DIR, 'data');
 export const ARTICLES_DIR = path.join(DATA_DIR, 'articles');
 /** 删除的文章移到 here，可人工恢复 */
 export const TRASH_DIR = path.join(DATA_DIR, '.trash');
+/** 回收站保留天数：超期文件在启动和打开回收站时自动清理（可用环境变量覆盖） */
+export const TRASH_RETENTION_DAYS = Math.max(
+  1,
+  Number.parseInt(process.env.TRASH_RETENTION_DAYS ?? '', 10) || 30,
+);
 /** 分类 / 标签（站点元数据） */
 export const META_FILE = path.join(DATA_DIR, 'meta.json');
 

@@ -14,6 +14,7 @@ import {
 } from './config.js';
 import { getDb, closeDb, dbFileInfo } from './db/index.js';
 import { rebuildIndex } from './db/rebuild.js';
+import { purgeExpiredTrash } from './services/trash.service.js';
 import { createApp } from './app.js';
 
 for (const dir of [ARTICLES_DIR, TRASH_DIR, IMAGES_DIR, FILES_DIR, VIDEOS_DIR, COVERS_DIR]) {
@@ -27,6 +28,9 @@ console.log(
 );
 console.log(`   正文目录：${ARTICLES_DIR}`);
 console.log(`   索引缓存：${DB_FILE}（${dbFileInfo().sizeBytes} 字节，可随时删除重建）`);
+
+// 回收站超期文件在启动时先清一遍，避免长期不打开回收站时无限增长
+purgeExpiredTrash();
 
 const app = createApp();
 const server = app.listen(PORT, () => {

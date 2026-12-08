@@ -3,15 +3,44 @@
 import * as repo from '../repositories/articles.repo.js';
 import {
   listTrashEntries,
+  listTrashFiles,
   removeTrashEntry,
   restoreTrashEntry,
   writeArticleFile,
 } from '../storage/article-files.js';
+import { TRASH_RETENTION_DAYS } from '../config.js';
 import { badRequest } from '../utils/http-error.js';
 import { excerpt, extractText } from './articles.service.js';
 
 /** 每页固定 50 篇，与列表页保持一致 */
 const DEFAULT_PAGE_SIZE = 50;
+
+/**
+ * 清理超过保留期的回收站文件。
+ * 删除时间优先取文件名里的时间戳（删除时写入），手放进去的文件退回 mtime。
+ * 单条失败只告警，不影响其它文件和调用方。
+ */
+export function purgeExpiredTrash({ days = TRASH_RETENTION_DAYS, now = Date.now() } = {}) {
+  const cutoff = now - days * 24 * 60 * 60 * 1000;
+  const removed = [];
+
+  for (const { name, deletedAt } of listTrashFiles()) {
+    const timestamp = Date.parse(deletedAt);
+    // 时间解析不出来就保守保留，宁可留错也不误删
+    if (!Number.isFinite(timestamp) || timestamp > cutoff) continue;
+    try {
+      removeTrashEntry(name);
+      removed.push(name);
+    } catch (err) {
+      console.warn(`[trash] 清理 ${name} 失败：${err.message}`);
+    }
+  }
+
+  if (removed.length > 0) {
+    console.log(`[trash] 已清理 ${removed.length} 个超过 ${days} 天的文件`);
+  }
+  return removed;
+}
 
 /** 去重、去空，批量接口的统一入参清洗 */
 function normalizeNames(names) {
@@ -41,6 +70,13 @@ function toItem(entry) {
  * 按删除时间倒序，50 条一页。
  */
 export function listTrash(query = {}) {
+  // 打开回收站时顺手清掉过期文件：回收站一般很小，这点扫描成本可忽略
+  try {
+    purgeExpiredTrash();
+  } catch (err) {
+    console.warn(`[trash] 过期清理失败：${err.message}`);
+  }
+
   const q = String(query.q ?? '')
     .trim()
     .toLowerCase();
