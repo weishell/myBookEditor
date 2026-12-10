@@ -3,6 +3,7 @@
 
 import { Editor, Transforms, type NodeEntry } from 'slate';
 import { BlockElementType, ZERO_WIDTH_SPACE } from '@/enums';
+import { isHttpUrl } from '@/utils/url';
 
 export interface EmbedAttrs {
   /** 内嵌网页地址（空表示未填写，渲染占位提示） */
@@ -59,7 +60,7 @@ export const normalizeEmbedAttrs = (raw: unknown): EmbedAttrs => {
 export const normalizeEmbedUrl = (input: string): string => {
   const url = (input || '').trim();
   if (!url) return '';
-  if (/^https?:\/\//i.test(url)) return url;
+  if (isHttpUrl(url)) return url;
   if (/^[\w-]+(\.[\w-]+)+(\/|$|:\d)/.test(url)) return `https://${url}`;
   return url; // 其余原样保留（data: 等特殊协议交由调用方判断）
 };

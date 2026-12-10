@@ -14,19 +14,12 @@
 // 画板/图表/公式等富插件导出为占位文字，合并单元格按空格子摊平（Markdown 无合并语法）。
 import type { Descendant } from 'slate';
 import { BlockElementType } from '@/enums';
-
-const PLACEHOLDER_LABELS: Partial<Record<string, string>> = {
-  [BlockElementType.DRAWBOARD]: '画板',
-  [BlockElementType.DRAWIO]: '流程图',
-  [BlockElementType.CHART]: '图表',
-  [BlockElementType.FORMULA]: '公式',
-  [BlockElementType.FILE_BLOCK]: '附件',
-  [BlockElementType.VIDEO_BLOCK]: '视频',
-  [BlockElementType.EMBED]: '嵌入内容',
-  [BlockElementType.COUNTDOWN]: '倒计时',
-  [BlockElementType.CALENDAR]: '日历',
-  [BlockElementType.TIMELINE]: '时间轴',
-};
+import {
+  EXPORT_PLACEHOLDER_LABELS as PLACEHOLDER_LABELS,
+  blockText,
+  downloadBlob,
+  sanitizeFileName,
+} from './export-shared';
 
 /** 导出并触发浏览器下载 */
 export async function exportArticleToMarkdown(
@@ -35,14 +28,7 @@ export async function exportArticleToMarkdown(
 ): Promise<void> {
   const text = buildArticleMarkdown(article, content);
   const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `${sanitizeFileName(article.title || '未命名文档')}.md`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+  downloadBlob(blob, `${sanitizeFileName(article.title || '未命名文档')}.md`);
 }
 
 /** 生成 Markdown 文本（拆出来便于测试） */
@@ -156,10 +142,7 @@ class MarkdownExporter {
       (child: any) => child?.type === BlockElementType.CODE_LINE,
     );
     const source = lines.length ? lines : [{ children: node.children || [] }];
-    const code = source
-      .map(lineText)
-      .join('\n')
-      .replace(/\u200B/g, '');
+    const code = source.map(blockText).join('\n');
     const language = String(node.attrs?.language ?? '').replace(/[^\w+#.-]/g, '');
     // 代码里本身就有反引号时，围栏要比最长的一段更长
     const fence = '`'.repeat(Math.max(3, longestBacktickRun(code) + 1));
@@ -270,14 +253,14 @@ class MarkdownExporter {
         if (leaf.type === BlockElementType.FORMULA) {
           out.push(`$${String(leaf.attrs?.value ?? '')}$`);
         } else if (leaf.type === BlockElementType.MENTION) {
-          out.push(`@${plainText(leaf)}`);
+          out.push(`@${blockText(leaf)}`);
         } else {
-          out.push(plainText(leaf));
+          out.push(blockText(leaf));
         }
         continue;
       }
 
-      const text = cleanText(leaf.text);
+      const text = blockText(leaf);
       if (!text) continue;
 
       // 行内代码不转义，否则反引号里的内容会被改写
@@ -299,21 +282,6 @@ class MarkdownExporter {
 }
 
 /* ------------------------------ 纯函数 ------------------------------ */
-
-/** 去掉编辑器内部用的零宽字符，否则会混进代码块和正文 */
-function cleanText(value: unknown): string {
-  return String(value ?? '').replace(/\u200B/g, '');
-}
-
-function plainText(node: any): string {
-  if (typeof node?.text === 'string') return cleanText(node.text);
-  if (Array.isArray(node?.children)) return node.children.map(plainText).join('');
-  return '';
-}
-
-function lineText(node: any): string {
-  return plainText(node);
-}
 
 /** 行内转义：避免正文里的 Markdown 元字符被当成格式 */
 function escapeInline(text: string): string {
@@ -384,12 +352,4 @@ function frontMatterValue(value: string): string {
     return `"${flat.replace(/"/g, '')}"`;
   }
   return flat;
-}
-
-function sanitizeFileName(name: string): string {
-  const safe = name
-    .replace(/[\\/:*?"<>|]/g, '_')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return (safe || '未命名文档').slice(0, 80);
 }

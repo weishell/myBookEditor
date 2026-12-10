@@ -133,7 +133,7 @@
 - 只在挂载后跑一次 `Editor.normalize(editor, { force: true })`（`src/core/index.tsx`）。
 - 读取侧：列表页「修复」按钮调用 `repairDocument`，二次确认后才写库（`src/data/repair-document.ts`）。
 - 保存前仍没有内容级 schema 校验：缺 `children`、缺 `id`、`level` 是字符串、图片缺宽高都能进库。
-- `src/utils/editor-validator.ts` 仍是没有任何引用的死代码。
+- 零引用的 `src/utils/editor-validator.ts` 已删除。
 
 ### 4.2 需要兜住的坏数据
 
@@ -229,7 +229,7 @@
 | 客户端分页               | ⬜   | 页码只是内存切片               | `src/data/articles.ts`                     |
 | 回收站无过期策略         | ✅   | 已按 30 天自动清理             | `server/services/trash.service.js`         |
 | i18n 硬编码              | ⬜   | 目录/加载/导入导出提示写死中文 | `Outline.tsx`、`Article.tsx` 等            |
-| `EditorValidator` 死代码 | ⬜   | 让人误以为有校验               | `src/utils/editor-validator.ts`            |
+| `EditorValidator` 死代码 | ✅   | 已删除                         | —                                          |
 | `useHeadings` 全树重算   | ✅   | 已加 200ms 去抖                | `useHeadings.ts`                           |
 | 保存无本地保护           | ✅   | 草稿队列 + 恢复                | `src/data/draft.ts`                        |
 | 媒体无回收               | ✅   | 设置页可扫描/清理              | `Settings.tsx`、`maintenance.service.js`   |
@@ -291,18 +291,19 @@
 
 ## 10. 附录：关键文件索引
 
-| 主题               | 位置                                                               |
-| ------------------ | ------------------------------------------------------------------ |
-| 路由懒加载         | `src/App.tsx`                                                      |
-| 分包规则           | `vite.config.ts`                                                   |
-| 目录提取与滚动     | `src/components/Outline/useHeadings.ts`                            |
-| 粘贴转换           | `src/editor-extensions/withPasteConversion.ts`                     |
-| 图片上传/压缩      | `src/data/media.ts`、`src/plugins/image/uploadImage.ts`            |
-| 导入               | `src/data/import-document.ts`、`server/services/import.service.js` |
-| 导出 Word          | `src/data/export-word.ts`                                          |
-| 草稿保护           | `src/data/draft.ts`                                                |
-| 内容校验（未接入） | `src/utils/editor-validator.ts`                                    |
-| 保存               | `server/services/articles.service.js`                              |
-| 搜索               | `server/services/articles.service.js`                              |
-| 资源维护           | `server/services/maintenance.service.js`                           |
-| 画板审计           | `docs/drawboard-audit-and-drawio-interop.md`                       |
+| 主题           | 位置                                                               |
+| -------------- | ------------------------------------------------------------------ |
+| 路由懒加载     | `src/App.tsx`                                                      |
+| 分包规则       | `vite.config.ts`                                                   |
+| 目录提取与滚动 | `src/components/Outline/useHeadings.ts`                            |
+| 粘贴转换       | `src/editor-extensions/withPasteConversion.ts`                     |
+| 图片上传/压缩  | `src/data/media.ts`、`src/plugins/image/uploadImage.ts`            |
+| 导入           | `src/data/import-document.ts`、`server/services/import.service.js` |
+| 导出 Word      | `src/data/export-word.ts`                                          |
+| 导出 Markdown  | `src/data/export-markdown.ts`                                      |
+| 导出共用工具   | `src/data/export-shared.ts`                                        |
+| 草稿保护       | `src/data/draft.ts`                                                |
+| 保存           | `server/services/articles.service.js`                              |
+| 搜索           | `server/services/articles.service.js`                              |
+| 资源维护       | `server/services/maintenance.service.js`                           |
+| 画板审计       | `docs/drawboard-audit-and-drawio-interop.md`                       |

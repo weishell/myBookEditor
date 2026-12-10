@@ -22,6 +22,7 @@ import { createImageElement } from '@/plugins/block-picker';
 import { BlockElementType } from '@/enums';
 import { uploadBinary, uploadRemoteImage } from '@/data/media';
 import { canWrite } from '@/data/store';
+import { isDataImageUrl, isHttpUrl } from '@/utils/url';
 import { fitDisplaySize, loadImageSize, trackUpload, uploadProgressStore } from './uploadImage';
 
 /** 一张待粘贴的图：预览地址 + 真正的落盘动作（返回 null 表示不需要/不能上传） */
@@ -33,11 +34,11 @@ export interface PastedImageSource {
 
 /** 只有这两种地址需要「本地化」：外链要代下载，data: 要解码后上传 */
 export const isLocalizableImageUrl = (url: string): boolean =>
-  /^https?:\/\//i.test(url) || /^data:image\//i.test(url);
+  isHttpUrl(url) || isDataImageUrl(url);
 
 /** 贴的是图片地址（判扩展名，避免把普通链接误当图片下载） */
 export const looksLikeImageUrl = (url: string): boolean =>
-  /^https?:\/\//i.test(url) && /\.(png|jpe?g|gif|webp|avif|svg|bmp|ico)(?:[?#]|$)/i.test(url);
+  isHttpUrl(url) && /\.(png|jpe?g|gif|webp|avif|svg|bmp|ico)(?:[?#]|$)/i.test(url);
 
 const createEmptyParagraph = (): Descendant =>
   ({
@@ -168,7 +169,7 @@ const downloadToLibrary = async (
   url: string,
   name?: string,
 ): Promise<{ path: string; name?: string } | null> => {
-  if (/^data:image\//i.test(url)) {
+  if (isDataImageUrl(url)) {
     const blob = await (await fetch(url)).blob();
     const ext = (blob.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
     const file = new File([blob], name || `image.${ext}`, { type: blob.type });

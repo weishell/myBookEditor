@@ -13,6 +13,7 @@ import { BlockElementType } from '@/enums';
 import { createArticle } from './bootstrap';
 import { getDataState, canWrite } from './store';
 import { uploadBinary, uploadRemoteImage } from './media';
+import { isDataImageUrl, isHttpUrl } from '@/utils/url';
 import type { ArticleIndex } from './types';
 
 export type ImportFileKind = 'markdown' | 'docx';
@@ -236,11 +237,10 @@ async function processImages(blocks: any[]): Promise<{ total: number; failed: nu
   return { total: targets.length, failed };
 }
 
-const isLocalizable = (url: string): boolean =>
-  /^https?:\/\//i.test(url) || /^data:image\//i.test(url);
+const isLocalizable = (url: string): boolean => isHttpUrl(url) || isDataImageUrl(url);
 
 async function localizeImage(url: string, name?: string): Promise<string> {
-  if (/^data:image\//i.test(url)) {
+  if (isDataImageUrl(url)) {
     const blob = await (await fetch(url)).blob();
     if (!/^image\//i.test(blob.type)) throw new Error('不是有效的图片');
     const ext = EXT_BY_MIME[blob.type] || '.png';

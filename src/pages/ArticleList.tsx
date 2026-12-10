@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type DragEvent } from 'react';
+import { useMemo, useRef, useState, useSyncExternalStore, type DragEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Modal, Pagination } from 'antd';
 import type { Descendant } from 'slate';
@@ -12,7 +12,7 @@ import {
   type ArticleIndex,
 } from '@/data/articles';
 import { loadArticleContent, saveArticleContent } from '@/data/bootstrap';
-import { canWrite } from '@/data/store';
+import { canWrite, getDataVersion, subscribeData } from '@/data/store';
 import { detectImportKind, importDocumentFile } from '@/data/import-document';
 import { repairDocument, type RepairIssue } from '@/data/repair-document';
 import { duplicateArticle } from '@/data/duplicate-article';
@@ -35,8 +35,8 @@ export default function ArticleList({ kind }: { kind: 'category' | 'tag' | 'all'
   const dragDepth = useRef(0);
   const [importing, setImporting] = useState(false);
   const [dragActive, setDragActive] = useState(false);
-  // 导入成功后数据层是原地更新的，useMemo 没有依赖变化不会重算，这里手动加一版
-  const [listVersion, setListVersion] = useState(0);
+  // 订阅数据层版本号：新建/导入/复制后 setDataState 会自增，列表随之重算
+  const dataVersion = useSyncExternalStore(subscribeData, getDataVersion);
   const [importStatus, setImportStatus] = useState<{
     text: string;
     articleId?: string;
@@ -54,14 +54,14 @@ export default function ArticleList({ kind }: { kind: 'category' | 'tag' | 'all'
   } | null>(null);
 
   const articles = useMemo(() => {
-    // listVersion 只是强制重算的版本号（数据层原地更新，数组引用不变）
-    void listVersion;
+    // dataVersion 只是订阅用的版本号：数据层原地更新时靠它触发重算
+    void dataVersion;
     return kind === 'category'
       ? getArticlesByCategory(name)
       : kind === 'tag'
         ? getArticlesByTag(name)
         : getAllArticles();
-  }, [kind, name, listVersion]);
+  }, [kind, name, dataVersion]);
 
   const meta: ListMeta = useMemo(() => {
     if (kind === 'category') {
@@ -114,7 +114,6 @@ export default function ArticleList({ kind }: { kind: 'category' | 'tag' | 'all'
         articleId: result.article.id,
       });
       setPage(1);
-      setListVersion((v) => v + 1);
     } catch (err) {
       setImportStatus({
         text: `导入失败：${err instanceof Error ? err.message : String(err)}`,
@@ -176,8 +175,6 @@ export default function ArticleList({ kind }: { kind: 'category' | 'tag' | 'all'
     try {
       const copy = await duplicateArticle(article.id);
       setActionNotice({ text: `已创建副本「${copy.title}」` });
-      // 数据层是原地更新，手动触发列表重算，让副本立刻出现
-      setListVersion((v) => v + 1);
     } catch (err) {
       setActionNotice({
         text: `复制失败：${err instanceof Error ? err.message : String(err)}`,

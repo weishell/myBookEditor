@@ -6,24 +6,17 @@
 // 3. 图片走 fetch + ImageRun 内嵌，跨域取不到时降级成文字链接，不阻断整篇导出。
 import type { Descendant } from 'slate';
 import { BlockElementType } from '@/enums';
+import {
+  EXPORT_PLACEHOLDER_LABELS as PLACEHOLDER_LABELS,
+  blockText,
+  downloadBlob,
+  sanitizeFileName,
+} from './export-shared';
 
 type DocxModule = typeof import('docx');
 
 /** 单张图片在 Word 里的最大显示宽度（A4 去边距后约 600px） */
 const MAX_IMAGE_WIDTH = 600;
-
-const PLACEHOLDER_LABELS: Partial<Record<string, string>> = {
-  [BlockElementType.DRAWBOARD]: '画板',
-  [BlockElementType.DRAWIO]: '流程图',
-  [BlockElementType.CHART]: '图表',
-  [BlockElementType.FORMULA]: '公式',
-  [BlockElementType.FILE_BLOCK]: '附件',
-  [BlockElementType.VIDEO_BLOCK]: '视频',
-  [BlockElementType.EMBED]: '嵌入内容',
-  [BlockElementType.COUNTDOWN]: '倒计时',
-  [BlockElementType.CALENDAR]: '日历',
-  [BlockElementType.TIMELINE]: '时间轴',
-};
 
 /** 引用/提示块的配色（左边框 + 浅底色） */
 const CALLOUT_COLORS: Record<string, { border: string; fill: string }> = {
@@ -39,14 +32,7 @@ export async function exportArticleToWord(
   content: Descendant[],
 ): Promise<void> {
   const blob = await buildArticleDocx(article.title, content);
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `${sanitizeFileName(article.title || '未命名文档')}.docx`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+  downloadBlob(blob, `${sanitizeFileName(article.title || '未命名文档')}.docx`);
 }
 
 /** 生成 docx Blob（拆出来便于测试） */
@@ -259,7 +245,7 @@ class WordExporter {
     const source = lines.length ? lines : [{ children: node.children || [] }];
 
     return source.map((line: any, index: number) => {
-      const text = lineText(line);
+      const text = blockText(line);
       const first = index === 0;
       const last = index === source.length - 1;
       return this.paragraph(
@@ -606,18 +592,6 @@ class WordExporter {
 
 /* ------------------------------ 纯函数 ------------------------------ */
 
-function blockText(node: any): string {
-  if (typeof node?.text === 'string') return node.text;
-  if (Array.isArray(node?.children)) return node.children.map(blockText).join('');
-  return '';
-}
-
-function lineText(node: any): string {
-  if (typeof node?.text === 'string') return node.text;
-  if (Array.isArray(node?.children)) return node.children.map(lineText).join('');
-  return '';
-}
-
 function parsePx(value?: string): number {
   const n = parseFloat(String(value || '').replace(/px$/, ''));
   return Number.isFinite(n) ? n : 0;
@@ -704,12 +678,4 @@ function firstFont(value?: string): string | undefined {
   if (!value) return undefined;
   const first = String(value).split(',')[0].replace(/["']/g, '').trim();
   return first || undefined;
-}
-
-function sanitizeFileName(name: string): string {
-  const safe = name
-    .replace(/[\\/:*?"<>|]/g, '_')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return (safe || '未命名文档').slice(0, 80);
 }

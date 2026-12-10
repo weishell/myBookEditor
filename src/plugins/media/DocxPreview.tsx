@@ -3,6 +3,7 @@
 //  - 本地（localhost/内网地址、本地相对路径）：Office 服务抓不到，退回 docx-preview 前端解析。
 import React, { useEffect, useRef, useState } from 'react';
 import { toMediaUrl } from '@/data/media';
+import { isHttpUrl } from '@/utils/url';
 import styles from './MediaBlock.module.less';
 
 const DOCX_MIME = /^application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document$/i;
@@ -32,7 +33,7 @@ const isPrivateHost = (host = ''): boolean => !host || PRIVATE_HOST.test(host);
  */
 export const isLocalDocxSrc = (src = ''): boolean => {
   if (!src) return true;
-  if (!/^https?:\/\//i.test(src)) return isPrivateHost(window.location.hostname);
+  if (!isHttpUrl(src)) return isPrivateHost(window.location.hostname);
   try {
     return isPrivateHost(new URL(src).hostname);
   } catch {

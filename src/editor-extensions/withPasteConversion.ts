@@ -26,6 +26,7 @@ import {
   looksLikeImageUrl,
 } from '@/plugins/image/pasteImages';
 import { uploadRemoteImage } from '@/data/media';
+import { isSupportedImageSource } from '@/utils/url';
 import { looksLikeMarkdown, markdownToHtml } from './markdown';
 
 interface RawMark {
@@ -127,9 +128,7 @@ const inlineRunsOf = (node: Node, marks: RawMark): InlineRun[] => {
     // 能留下的地址：外链、data:、以及本站 /media/ 相对路径（Word 导入的图片由服务端落盘后就是这种）。
     // 其它相对地址没有 base 可拼，直接丢弃。
     const src = el.getAttribute('src') || el.getAttribute('data-src') || '';
-    return /^(?:https?:\/\/|data:image\/|\/media\/)/i.test(src)
-      ? ifr({ text: '', marks, image: src })
-      : [];
+    return isSupportedImageSource(src) ? ifr({ text: '', marks, image: src }) : [];
   } else if (tag === 'br' || tag === 'hr') return ifr({ text: ' ', marks });
   const out: InlineRun[] = [];
   childArray(el).forEach((c) => out.push(...inlineRunsOf(c, next)));
@@ -393,7 +392,7 @@ const parseBlock = (node: Node): Descendant[] => {
     }
     case 'img': {
       const src = el.getAttribute('src') || el.getAttribute('data-src') || '';
-      if (!/^(?:https?:\/\/|data:image\/)/i.test(src)) return [];
+      if (!isSupportedImageSource(src)) return [];
       return [buildImageBlock(src, el.getAttribute('alt') || undefined)];
     }
     case 'hr':
