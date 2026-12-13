@@ -1,0 +1,259 @@
+﻿// 目录样式 - 跟随主题色（通过 @bg-* / @text-* 变量 + .dark-mode 全局覆写）
+
+// 桌面端左侧固定面板
+.sidebar {
+  position: fixed;
+  left: 24px;
+  top: 80px;
+  width: 200px;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  /* 目录永远只有纵向滚动：长标题在 header 里换行，条目文字自己省略 */
+  overflow-x: hidden;
+  padding: 0;
+  background: var(--lw-paper, @bg-base);
+  border: 1px solid @border-color-light;
+  border-radius: 8px;
+  box-shadow: @shadow-sm;
+  z-index: 100;
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: @border-color;
+    border-radius: 2px;
+  }
+}
+
+.sidebarHeader {
+  font-size: 12px;
+  font-weight: 600;
+  color: @text-tertiary;
+  padding: 12px 12px 10px;
+  border-bottom: 1px solid @border-color-light;
+  transition: color 0.2s ease, border-color 0.2s ease;
+  /* 无空格的长串（英文/编号）也要能在 200px 内折行，否则会撑出横向滚动条 */
+  overflow-wrap: anywhere;
+}
+
+// 导航列表
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 0 12px;
+  min-width: 0;
+}
+
+// 目录项
+.item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  padding: 6px 12px;
+  border: none;
+  background: transparent;
+  color: @text-secondary;
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: var(--cursor-pointer);
+  border-radius: 4px;
+  transition: color 0.15s ease, background-color 0.15s ease;
+  text-decoration: none;
+
+  &:hover {
+    color: @text-primary;
+    background-color: @bg-hover;
+  }
+}
+
+// 选中状态 - 主题色
+.active {
+  color: var(--theme-primary);
+  background-color: color-mix(in srgb, var(--theme-primary) 10%, transparent);
+  font-weight: 500;
+
+  &::before {
+    content: '';
+    flex-shrink: 0;
+    width: 3px;
+    height: 14px;
+    background-color: var(--theme-primary);
+    border-radius: 2px;
+    margin-right: 6px;
+  }
+}
+
+// 文字
+.text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// 层级缩进
+.level-1 { padding-left: 12px; font-weight: 500; font-size: 14px; }
+.level-2 { padding-left: 16px; font-weight: 500; }
+.level-3 { padding-left: 20px; }
+.level-4 { padding-left: 24px; font-size: 12px; }
+.level-5 { padding-left: 28px; font-size: 12px; }
+.level-6 { padding-left: 32px; font-size: 12px; color: @text-tertiary; }
+
+// 移动端悬浮按钮
+.fab {
+  position: fixed;
+  left: 16px;
+  bottom: 88px; // 回到顶部按钮上方
+  width: 44px;
+  height: 44px;
+  border: 1px solid @border-color;
+  border-radius: 50%;
+  background: @bg-base;
+  box-shadow: @shadow-md;
+  color: @text-secondary;
+  cursor: var(--cursor-pointer);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 998;
+  transition: all 0.2s ease;
+
+  &:hover {
+    color: var(--theme-primary);
+    border-color: var(--theme-primary);
+  }
+}
+
+// 移动端弹出面板
+.panel {
+  position: fixed;
+  left: 16px;
+  bottom: 140px;
+  width: 240px;
+  max-height: 320px;
+  background: @bg-base;
+  border: 1px solid @border-color;
+  border-radius: 12px;
+  box-shadow: @shadow-lg;
+  z-index: 999;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.panelMobile {
+  // 移动端特有样式
+}
+
+.mobileHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid @border-color-light;
+  font-size: 14px;
+  font-weight: 600;
+  color: @text-primary;
+
+  // 标题过长时自己省略，别把关闭按钮挤出面板
+  span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.closeBtn {
+  border: none;
+  background: transparent;
+  color: @text-secondary;
+  cursor: var(--cursor-pointer);
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+
+  &:hover {
+    background: @bg-hover;
+    color: @text-primary;
+  }
+}
+
+// 移动端内部滚动
+.panel .nav {
+  overflow-y: auto;
+  overflow-x: hidden;
+  flex: 1;
+  min-height: 0;
+  padding: 8px 0;
+
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: @border-color;
+    border-radius: 2px;
+  }
+}
+
+// 暗黑模式下目录加强阴影层次、并让背景稍透明，露出壁纸一点点（不影响可读性）
+:global(.dark-mode) .sidebar {
+  background: color-mix(in srgb, var(--dm-bg-base, #121721) 92%, transparent);
+  border-color: var(--dm-border, #2b3240);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+}
+
+:global(.dark-mode) .sidebarHeader {
+  border-bottom-color: var(--dm-border-light, #202837);
+}
+
+:global(.dark-mode) .fab {
+  background: color-mix(in srgb, var(--dm-bg-base, #121721) 92%, transparent);
+  border-color: var(--dm-border, #2b3240);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+
+:global(.dark-mode) .panel {
+  background: color-mix(in srgb, var(--dm-bg-base, #121721) 94%, transparent);
+  border-color: var(--dm-border, #2b3240);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
+}
+
+:global(.dark-mode) .mobileHeader {
+  border-bottom-color: var(--dm-border-light, #202837);
+}
+
+/* 暗黑模式下目录选中项增强对比度 */
+:global(.dark-mode) .item {
+  color: var(--dm-text-secondary, #9ca3af);
+}
+
+:global(.dark-mode) .item:hover {
+  color: var(--dm-text-primary, #e5e7eb);
+  background-color: var(--dm-bg-hover, #1e2532);
+}
+
+/* 黑色主题下 themeColor=#1f1f1f 在暗底上看不见，所以暗黑模式下：
+   - 文字色用主题色和白色的混合（保持主题色调但提亮）
+   - 背景色用主题色和暗背景的混合
+   - 左侧标识条也要提亮 */
+:global(.dark-mode) .active {
+  color: color-mix(in srgb, var(--theme-primary) 28%, #ffffff);
+  background-color: color-mix(in srgb, var(--theme-primary) 30%, var(--dm-bg-hover, #1e2532));
+
+  &::before {
+    background-color: color-mix(in srgb, var(--theme-primary) 35%, #ffffff);
+  }
+}
+
+:global(.dark-mode) .active:hover {
+  background-color: color-mix(in srgb, var(--theme-primary) 40%, var(--dm-bg-hover, #1e2532));
+}

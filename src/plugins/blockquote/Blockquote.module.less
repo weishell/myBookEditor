@@ -1,0 +1,82 @@
+﻿// Blockquote 组件样式 —— 极简布局：左侧竖线 + 内容
+// 布局约定：类型由 attrs.type 决定四色；竖线颜色 = 类型主色（比浅色背景更深）；
+// 顶部标签行（label）/ 图标 / 描述已废弃，不再渲染文字标签与图标。
+.blockquote {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  // 与提示块（hint-block）保持一致的 8px 上下间距；此前 16px 导致相邻块空隙过大
+  margin: @spacing-sm 0;
+  border-radius: 6px;
+  background: var(--bq-bg, #f3f4f6);
+  --bq-bar: #9ca3af; // 默认中性灰
+
+  // 左侧竖线：可点击颜色切换锚点，不与正文文本竞抢焦点
+  .blockquoteStripe {
+    flex-shrink: 0;
+    width: 4px;
+    border-radius: 4px 0 0 4px;
+    background: var(--bq-bar);
+    cursor: pointer;
+  }
+
+  // 内容区
+  .content {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 16px 12px 12px;
+
+    > :first-child {
+      margin-top: 0;
+    }
+
+    > :last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  // ===== 说明（info）- 主题蓝 =====
+  &.typeInfo {
+    --bq-bar: var(--theme-primary, #3d6bff);
+    --bq-bg: color-mix(in srgb, var(--theme-primary) 6%, @bg-base);
+  }
+
+  // ===== 注意（note）- 琥珀 =====
+  &.typeNote {
+    --bq-bar: #d97706;
+    --bq-bg: #fffaeb;
+  }
+
+  // ===== 警告（warning）- 红 =====
+  &.typeWarning {
+    --bq-bar: #dc2626;
+    --bq-bg: #fef2f2;
+  }
+
+  // ===== 提示（tip）- 绿 =====
+  &.typeTip {
+    --bq-bar: #16a34a;
+    --bq-bg: #f0fdf4;
+  }
+}
+
+/* ================== 暗黑模式覆盖 ================== */
+:global(.dark-mode) .blockquote.typeInfo {
+  --bq-bar: color-mix(in srgb, var(--theme-primary) 70%, #ffffff);
+  --bq-bg: color-mix(in srgb, var(--theme-primary) 16%, var(--dm-bg-base, #121721));
+}
+
+:global(.dark-mode) .blockquote.typeNote {
+  --bq-bar: #f0a13b;
+  --bq-bg: rgba(217, 119, 6, 0.16);
+}
+
+:global(.dark-mode) .blockquote.typeWarning {
+  --bq-bar: #ff6b6b;
+  --bq-bg: rgba(220, 38, 38, 0.18);
+}
+
+:global(.dark-mode) .blockquote.typeTip {
+  --bq-bar: #52d273;
+  --bq-bg: rgba(22, 163, 74, 0.16);
+}

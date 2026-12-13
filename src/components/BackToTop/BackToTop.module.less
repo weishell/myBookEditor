@@ -1,0 +1,47 @@
+﻿// 回到顶部按钮 - 简洁风格
+
+.button {
+  position: fixed;
+  right: 32px;
+  bottom: 32px;
+  width: 40px;
+  height: 40px;
+  border: 1px solid @border-color;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: @shadow-sm;
+  color: @text-secondary;
+  cursor: var(--cursor-pointer);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+  padding: 0;
+  outline: none;
+
+  opacity: 0;
+  transform: scale(0.6) translateY(10px);
+  pointer-events: none;
+  transition: 
+    opacity 0.25s ease,
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+
+  &:hover {
+    color: var(--theme-primary);
+    border-color: var(--theme-primary);
+    box-shadow: @shadow-md;
+  }
+
+  &:active {
+    transform: scale(0.95);
+  }
+}
+
+.visible {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  pointer-events: auto;
+}

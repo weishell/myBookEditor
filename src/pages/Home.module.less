@@ -1,0 +1,775 @@
+.page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 0 72px;
+}
+
+/* 只读模式提示条：告诉用户为什么没有新建/管理入口、怎么开启 */
+.readonlyTip {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 12px 18px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, #f0a020 35%, transparent);
+  background: color-mix(in srgb, #f0a020 7%, #fff);
+  font-size: 13px;
+  line-height: 1.7;
+  color: #8a5a12;
+
+  b {
+    flex-shrink: 0;
+  }
+
+  code {
+    padding: 1px 7px;
+    border-radius: 5px;
+    background: color-mix(in srgb, #f0a020 14%, transparent);
+    font-family: Consolas, Menlo, monospace;
+    font-size: 12.5px;
+  }
+}
+
+/* ========== Hero ==========
+   整幅氛围背景铺底（背景由 pages/home/scenes.tsx 用 SVG 画，零图片资源），
+   左侧再压一层可读性遮罩，保证大标题在任何场景上都清楚。
+
+   文字颜色不写死：全部走 --hero-* 变量，浅色场景用深字、深色场景（.heroDark）
+   换成浅字。切换背景只切换 tone，不必给每个子元素各写两套颜色。 */
+.hero {
+  --hero-text: #1f2329;
+  --hero-sub: rgba(31, 35, 41, 0.66);
+  --hero-hint: rgba(31, 35, 41, 0.48);
+  --hero-line: rgba(31, 35, 41, 0.13);
+  --hero-glass: rgba(255, 255, 255, 0.5);
+  --hero-glass-border: rgba(255, 255, 255, 0.78);
+  --hero-glass-shadow: 0 10px 28px rgba(31, 41, 55, 0.1);
+  /* 遮罩用暖白（宣纸色）而不是纯白：纯白会把水墨场景洗成"文档白底"，古意全丢 */
+  --hero-veil: linear-gradient(
+    100deg,
+    rgba(255, 252, 244, 0.94) 0%,
+    rgba(255, 252, 244, 0.86) 32%,
+    rgba(255, 252, 244, 0.42) 58%,
+    rgba(255, 252, 244, 0) 80%
+  );
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-bottom: 44px;
+  border-radius: 24px;
+  border: 1px solid rgba(31, 35, 41, 0.07);
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.05),
+    0 24px 60px -24px rgba(16, 24, 40, 0.3);
+  color: var(--hero-text);
+}
+
+/* 深色场景：字色提亮，玻璃件改成"白雾"，遮罩反过来压暗左侧 */
+.heroDark {
+  --hero-text: #f3f6fb;
+  --hero-sub: rgba(226, 234, 245, 0.84);
+  --hero-hint: rgba(214, 224, 238, 0.68);
+  --hero-line: rgba(255, 255, 255, 0.16);
+  --hero-glass: rgba(255, 255, 255, 0.09);
+  --hero-glass-border: rgba(255, 255, 255, 0.2);
+  --hero-glass-shadow: 0 12px 34px rgba(0, 0, 0, 0.34);
+  --hero-veil: linear-gradient(
+    100deg,
+    rgba(4, 9, 16, 0.88) 0%,
+    rgba(4, 9, 16, 0.72) 34%,
+    rgba(4, 9, 16, 0.26) 62%,
+    rgba(4, 9, 16, 0) 84%
+  );
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 24px 60px -24px rgba(2, 6, 14, 0.75);
+}
+
+/* 可读性遮罩：只压左半边，右半边留给场景本身 */
+.heroVeil {
+  position: absolute;
+  inset: 0;
+  background: var(--hero-veil);
+  pointer-events: none;
+}
+
+.heroInner {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 196px;
+  align-items: center;
+  gap: 44px;
+  min-height: 396px;
+  padding: 54px 52px 50px 56px;
+}
+
+.heroCopy {
+  min-width: 0;
+  max-width: 600px;
+}
+
+/* 右侧数据卡：玻璃质感，让整幅背景不至于只有文字那么单调 */
+.heroAside {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.statCard {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--hero-glass-border);
+  background: var(--hero-glass);
+  box-shadow: var(--hero-glass-shadow);
+  backdrop-filter: blur(10px) saturate(1.15);
+  -webkit-backdrop-filter: blur(10px) saturate(1.15);
+  transition: transform 0.18s ease, border-color 0.18s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--theme-primary) 45%, var(--hero-glass-border));
+  }
+
+  b {
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--hero-text);
+  }
+
+  span {
+    font-size: 12.5px;
+    color: var(--hero-sub);
+  }
+}
+
+/* ========== 背景切换器 ==========
+   直接做在 Hero 里：选完立刻看得见效果，不用跳到设置页来回试。
+   圆点用场景代表色，选中态用一圈文字色描边（深浅场景都够显眼）。 */
+.sceneBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 30px;
+  padding-top: 18px;
+  border-top: 1px solid var(--hero-line);
+  max-width: 460px;
+}
+
+.sceneLabel {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  color: var(--hero-sub);
+}
+
+.sceneDots {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.sceneDot {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  cursor: var(--cursor-pointer, pointer);
+  box-shadow: 0 1px 4px rgba(16, 24, 40, 0.28);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+
+  &:hover {
+    transform: scale(1.14);
+  }
+}
+
+.sceneDotActive {
+  transform: scale(1.06);
+  box-shadow:
+    0 0 0 2px var(--hero-text),
+    0 2px 8px rgba(16, 24, 40, 0.3);
+}
+
+/* 深色场景下白色描边会把深色圆点整颗"漂白"成亮点，压低到半透明 */
+.heroDark .sceneDot {
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+.sceneName {
+  font-size: 12px;
+  color: var(--hero-sub);
+  min-width: 52px;
+}
+
+.heroBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--theme-primary) 26%, var(--hero-glass-border));
+  background: var(--hero-glass);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: color-mix(in srgb, var(--theme-primary) 78%, var(--hero-text));
+  font-size: 12px;
+  letter-spacing: 0.14em;
+}
+
+.heroBadge::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--theme-primary);
+}
+
+.heroTitle {
+  position: relative;
+  margin: 20px 0 14px;
+  font-size: 42px;
+  font-weight: 600;
+  line-height: 1.24;
+  letter-spacing: 0.015em;
+  color: var(--hero-text);
+}
+
+.heroDesc {
+  max-width: 470px;
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.85;
+  color: var(--hero-sub);
+}
+
+/* 统计数据已收进右侧玻璃卡（.statCard），这里不再保留一行胶囊 */
+.heroActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+/* 按钮统一收敛为 10px 圆角的矩形，比胶囊更沉静 */
+.heroBtn,
+.heroBtnPrimary,
+.heroBtnGhost {
+  display: inline-block;
+  padding: 10px 24px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+/* 主操作：主题色实底 */
+.heroBtnPrimary {
+  border: none;
+  background: var(--theme-primary);
+  color: #fff;
+  font-family: inherit;
+  cursor: var(--cursor-pointer, pointer);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--theme-primary) 28%, transparent);
+
+  &:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px color-mix(in srgb, var(--theme-primary) 34%, transparent);
+  }
+}
+
+/* 次级 / 示例入口：玻璃底 + 细边，跟着场景色调走 */
+.heroBtnGhost,
+.heroBtn {
+  border: 1px solid var(--hero-glass-border);
+  background: var(--hero-glass);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--hero-text);
+}
+
+.heroBtn {
+  cursor: pointer;
+}
+
+.heroBtnGhost {
+  font-family: inherit;
+  cursor: var(--cursor-pointer, pointer);
+}
+
+.heroBtnGhost:hover,
+.heroBtn:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--theme-primary) 55%, var(--hero-glass-border));
+  color: color-mix(in srgb, var(--theme-primary) 82%, var(--hero-text));
+}
+
+.heroHint {
+  display: block;
+  margin-top: 14px;
+  font-size: 12.5px;
+  color: var(--hero-hint);
+}
+
+/* ========== 最近更新 ========== */
+.latestList {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid rgba(31, 35, 41, 0.06);
+  // 与 hero 玻璃面板同一档透明度：原来的 0.76 在浅色背景上明显更亮、像贴上去的一块
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 6px 18px rgba(31, 41, 55, 0.05);
+}
+
+.latestRow {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 14px 22px;
+  color: #1f2329;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(31, 35, 41, 0.055);
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover {
+    // hover 只比容器亮一点点（原来 0.92 会突然闪出一整条白），靠左侧主题色细条做锚点
+    background: rgba(255, 255, 255, 0.62);
+    /* 左侧一道主题色细条：比整行变色更克制，也给了明确的"当前行"锚点 */
+    box-shadow: inset 3px 0 0 var(--theme-primary);
+
+    .latestIndex {
+      color: var(--theme-primary);
+    }
+
+    .latestTitle {
+      color: var(--theme-primary);
+    }
+  }
+}
+
+/* 刊物式序号：01 / 02 …，hover 时染主题色 */
+.latestIndex {
+  flex-shrink: 0;
+  width: 24px;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #b9c0cb;
+  transition: color 0.15s ease;
+}
+
+.latestTitle {
+  flex: 1;
+  font-size: 14.5px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+
+.latestDate {
+  flex-shrink: 0;
+  font-size: 12.5px;
+  color: #8f959e;
+}
+
+/* ========== 区块 ========== */
+.block {
+  margin-bottom: 44px;
+}
+
+.blockHeader {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+/* 章节标题：细竖条点缀，取代大号粗标题的压迫感 */
+.blockTitle {
+  position: relative;
+  margin: 0;
+  padding-left: 14px;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #1f2329;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 15px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--theme-primary) 75%, transparent);
+  }
+}
+
+.blockDesc {
+  font-size: 13px;
+  color: #8f959e;
+}
+
+/* “更多”入口：挤到章节标题行最右，与左侧标题形成平衡 */
+.moreLink {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(31, 35, 41, 0.09);
+  background: rgba(255, 255, 255, 0.7);
+  font-size: 13px;
+  font-weight: 500;
+  color: #526070;
+  text-decoration: none;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    background-color 0.15s ease;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--theme-primary) 40%, transparent);
+    background: color-mix(in srgb, var(--theme-primary) 5%, #fff);
+    color: var(--theme-primary);
+  }
+}
+
+.moreArrow {
+  font-size: 15px;
+  line-height: 1;
+}
+
+/* ========== 分类卡片 ==========
+   白底细边 + 图标收进淡色圆角块，去掉整卡染色 */
+.categoryGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+@media (max-width: 760px) {
+  .categoryGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.categoryCard {
+  --card-color: #2f6fed;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid rgba(31, 35, 41, 0.07);
+  background: rgba(255, 255, 255, 0.8);
+  text-decoration: none;
+  box-shadow: var(--shadow-card);
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.categoryCard:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--card-color) 35%, #e8ebf0);
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--card-color) 12%, rgba(16, 24, 40, 0.08));
+}
+
+/* 分类封面：没上传时用默认封面（构建进 public/covers/category-default.svg） */
+.categoryCover {
+  display: block;
+  height: 88px;
+  background-color: color-mix(in srgb, var(--card-color) 8%, #fff);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.categoryBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px 15px;
+}
+
+/* 图标收进淡色圆角块，颜色只做点缀 */
+.categoryIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--card-color) 10%, transparent);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.categoryName {
+  font-size: 15.5px;
+  font-weight: 600;
+  color: #1f2329;
+}
+
+.categoryDesc {
+  flex: 1;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: #646a73;
+}
+
+/* 篇数弱化为文字，不再用实底胶囊 */
+.categoryCount {
+  align-self: flex-start;
+  font-size: 12px;
+  color: #8f959e;
+
+  &::before {
+    content: '';
+    display: inline-block;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: #c3cad4;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+}
+
+/* ========== 标签 ========== */
+.tagCloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tagCard {
+  --card-color: #2f6fed;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(31, 35, 41, 0.09);
+  background: rgba(255, 255, 255, 0.74);
+  text-decoration: none;
+  transition:
+    transform 0.15s ease,
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.tagCard:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--card-color) 40%, transparent);
+  background: color-mix(in srgb, var(--card-color) 5%, #fff);
+}
+
+.tagName {
+  font-size: 13px;
+  font-weight: 500;
+  color: #526070;
+  transition: color 0.15s ease;
+}
+
+.tagCard:hover .tagName {
+  color: var(--card-color);
+}
+
+.tagCount {
+  font-size: 11.5px;
+  color: #a4abb6;
+}
+
+/* ========== 窄屏 ========== */
+@media (max-width: 980px) {
+  /* 右栏数据卡在中等宽度就改成一行横排，否则正文被挤成一条窄柱 */
+  .heroInner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    min-height: 0;
+    padding: 40px 32px 36px;
+  }
+
+  .heroAside {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .statCard {
+    flex: 1 1 120px;
+    padding: 13px 16px;
+
+    b {
+      font-size: 24px;
+    }
+  }
+
+  /* 竖排后左遮罩不遮右半边，改成整体压一层，否则右侧数据卡压在山脊上看不清 */
+  .heroVeil {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.9) 0%,
+      rgba(255, 255, 255, 0.55) 60%,
+      rgba(255, 255, 255, 0.3) 100%
+    );
+  }
+
+  .heroDark .heroVeil {
+    background: linear-gradient(
+      180deg,
+      rgba(4, 9, 16, 0.86) 0%,
+      rgba(4, 9, 16, 0.6) 60%,
+      rgba(4, 9, 16, 0.4) 100%
+    );
+  }
+}
+
+@media (max-width: 720px) {
+  .page {
+    padding: 18px 0 48px;
+  }
+
+  .hero {
+    border-radius: 16px;
+    margin-bottom: 32px;
+  }
+
+  .heroInner {
+    padding: 30px 22px 26px;
+  }
+
+  .heroTitle {
+    font-size: 28px;
+  }
+
+  .heroDesc {
+    font-size: 13.5px;
+  }
+
+  .sceneBar {
+    margin-top: 24px;
+  }
+
+  .block {
+    margin-bottom: 34px;
+  }
+}
+
+/* ========== 暗黑模式 ========== */
+/* ⚠️ Hero 不参与暗黑模式换色：它的前景/背景是一整套自带色调的场景（scenes.tsx），
+   浅色场景（水墨/青绿/竹影）配深字、深色场景（星河/科技/极光）配浅字，
+   由 .heroDark 那套变量决定。若再按 .dark-mode 覆盖文字色，
+   就会出现"暗色主题 + 水墨背景 + 白字"的白字看不见问题。 */
+
+:global(.dark-mode) .latestList {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--dm-bg-base, #121721) 82%, transparent);
+  box-shadow: none;
+}
+
+:global(.dark-mode) .latestRow {
+  border-bottom-color: rgba(255, 255, 255, 0.07);
+  color: var(--dm-text-primary, #e5e7eb);
+
+  &:hover {
+    background: color-mix(in srgb, var(--dm-bg-hover, #1e2532) 88%, transparent);
+  }
+}
+
+:global(.dark-mode) .latestIndex {
+  color: var(--dm-text-placeholder, #4b5563);
+}
+
+:global(.dark-mode) .latestDate {
+  color: var(--dm-text-tertiary, #6b7280);
+}
+
+:global(.dark-mode) .blockTitle {
+  color: var(--dm-text-primary, #e5e7eb);
+}
+
+:global(.dark-mode) .blockDesc,
+:global(.dark-mode) .tagCount {
+  color: var(--dm-text-tertiary, #6b7280);
+}
+
+:global(.dark-mode) .moreLink {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--dm-bg-base, #121721) 82%, transparent);
+  color: var(--dm-text-secondary, #9ca3af);
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--theme-primary) 55%, transparent);
+    background: color-mix(in srgb, var(--theme-primary) 16%, transparent);
+    color: color-mix(in srgb, var(--theme-primary) 70%, #fff);
+  }
+}
+
+:global(.dark-mode) .readonlyTip {
+  border-color: color-mix(in srgb, #f0a020 40%, transparent);
+  background: color-mix(in srgb, #f0a020 10%, transparent);
+  color: #e0b060;
+
+  code {
+    background: color-mix(in srgb, #f0a020 18%, transparent);
+  }
+}
+
+:global(.dark-mode) .categoryCard {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--dm-bg-base, #121721) 82%, transparent);
+  box-shadow: none;
+}
+
+:global(.dark-mode) .categoryName {
+  color: var(--dm-text-primary, #e5e7eb);
+}
+
+:global(.dark-mode) .categoryDesc {
+  color: var(--dm-text-secondary, #9ca3af);
+}
+
+:global(.dark-mode) .categoryCount {
+  color: var(--dm-text-tertiary, #6b7280);
+}
+
+/* 分类封面多为浅色默认图，深色下会变成一块白斑，压暗后融进背景 */
+:global(.dark-mode) .categoryCover {
+  filter: brightness(0.72) saturate(0.85);
+}
+
+:global(.dark-mode) .tagCard {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--dm-bg-base, #121721) 80%, transparent);
+}
+
+:global(.dark-mode) .tagName {
+  color: var(--dm-text-secondary, #9ca3af);
+}

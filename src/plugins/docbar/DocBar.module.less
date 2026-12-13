@@ -1,0 +1,65 @@
+﻿// DocBar 组件样式
+.docbar {
+  position: fixed;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  z-index: 1000;
+  pointer-events: auto;
+}
+
+.iconButton {
+  width: 26px;
+  height: 26px;
+  border: none;
+  background: @bg-base;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+  box-shadow: @shadow-sm;
+  padding: 0;
+  cursor: var(--cursor-pointer);
+  border-radius: @radius-sm;
+
+  &:first-child:not(:last-child) {
+    border-radius: @radius-sm 0 0 @radius-sm;
+  }
+}
+
+.dragButton {
+  width: 26px;
+  height: 26px;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0 @radius-sm @radius-sm 0;
+  background: @bg-base;
+  box-shadow: @shadow-sm;
+  transition: all 0.15s ease;
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+/* 启用态拖拽手柄：悬浮变亮、可拖拽 */
+.dragButtonEnabled {
+  cursor: grab;
+  opacity: 1;
+
+  &:hover {
+    background: rgba(24, 144, 255, 0.12);
+  }
+
+  &:active {
+    cursor: grabbing;
+    background: rgba(24, 144, 255, 0.18);
+  }
+}
+
+/* 暗黑模式：去掉白色阴影，背景变暗 */
+:global(.dark-mode) .iconButton,
+:global(.dark-mode) .dragButton {
+  background-color: var(--dm-bg-base, #121721);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}

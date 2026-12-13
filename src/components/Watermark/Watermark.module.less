@@ -1,0 +1,32 @@
+// 水印层：只做视觉覆盖，不吃鼠标事件，也不影响正文选中
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  color: rgba(31, 41, 55, 0.08);
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.text {
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    'PingFang SC',
+    'Microsoft YaHei',
+    sans-serif;
+  font-weight: 500;
+}
+
+:global(.dark-mode) .layer {
+  color: rgba(229, 231, 235, 0.07);
+}

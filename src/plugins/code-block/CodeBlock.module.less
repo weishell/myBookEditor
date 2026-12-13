@@ -1,0 +1,120 @@
+﻿// CodeBlock 组件样式
+.container {
+  position: relative;
+  margin: @spacing-md 0;
+  border-radius: 6px;
+  border: 1px solid @border-color-light;
+  background-color: var(--lw-paper, @bg-base);
+  overflow: hidden;
+  box-shadow: none;
+  max-width: 100%;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: @spacing-xs @spacing-md;
+  transition: opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+  user-select: none;
+  /* 部件底色：纹理壁纸下 paper 是透明，工具条用偏灰的 --lw-chrome 打底 */
+  background-color: var(--lw-chrome, var(--lw-paper, @bg-base));
+  border-bottom: 1px solid transparent;
+}
+
+.toolbarVisible {
+  background-color: var(--lw-chrome, var(--lw-paper, @bg-base));
+  border-bottom-color: @border-color-light;
+}
+
+.controlsWrapper {
+  display: flex;
+  align-items: center;
+  gap: @spacing-sm;
+}
+
+.copyButton {
+  cursor: var(--cursor-pointer);
+  font-size: @font-size-sm;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background-color: var(--lw-chrome, @bg-base);
+  border: 1px solid @border-color-light;
+  color: @text-secondary;
+}
+
+.copySuccess {
+  color: @color-success;
+}
+
+.codeBodyWrapper {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.codeContent {
+  padding: @spacing-sm 0;
+  background-color: var(--lw-paper, @bg-base);
+  outline: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: @font-size-sm;
+  line-height: 18px;
+  color: @text-secondary;
+  overflow-x: hidden;
+  width: 100%;
+  // 让（遗留/粘贴进来的）制表符与“4 空格 = 外面一级缩进”视觉对齐
+  tab-size: 4;
+  -moz-tab-size: 4;
+  counter-reset: code-line-number;
+}
+
+.resizeHandle {
+  height: 6px;
+  background-color: @bg-subtle;
+  cursor: ns-resize;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-top: 1px solid @border-color-light;
+  transition: opacity 0.2s ease;
+  user-select: none;
+}
+
+.resizeHandleBar {
+  width: @spacing-xl;
+  height: 2px;
+  background-color: @border-color;
+  border-radius: 1px;
+}
+
+/* ================== 暗黑模式覆盖 ================== */
+:global(.dark-mode) .container {
+  background-color: var(--dm-bg-subtle, #0f141d);
+  border-color: var(--dm-border-light, #202837);
+}
+
+:global(.dark-mode) .toolbar,
+:global(.dark-mode) .toolbarVisible {
+  background-color: var(--dm-bg-base, #121721);
+  border-bottom-color: var(--dm-border-light, #202837);
+}
+
+:global(.dark-mode) .codeContent {
+  background-color: var(--dm-bg-subtle, #0f141d);
+  color: var(--dm-text-secondary, #9ca3af);
+}
+
+:global(.dark-mode) .copyButton {
+  background-color: var(--dm-bg-base, #121721);
+  border-color: var(--dm-border, #2b3240);
+  color: var(--dm-text-secondary, #9ca3af);
+}
+
+:global(.dark-mode) .resizeHandle {
+  background-color: var(--dm-bg-subtle, #0f141d);
+  border-top-color: var(--dm-border-light, #202837);
+}
+
+:global(.dark-mode) .resizeHandleBar {
+  background-color: var(--dm-border, #2b3240);
+}

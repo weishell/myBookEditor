@@ -1,0 +1,469 @@
+﻿// Table 组件样式
+.wrapper {
+  margin: 16px 0;
+  position: relative;
+}
+
+.scrollContainer {
+  // 横向：列多时按需出现横向滚动条
+  overflow-x: auto;
+  // 纵向：不限制高度 → 容器随内容自然增高，无内部纵向滚动条（由页面滚动）。
+  // 无 max-height，内容永不纵向溢出，故纵向滚动条不会出现。
+  overflow-y: auto;
+  position: relative;
+
+  // 自定义滚动条 — WebKit 内核
+  &::-webkit-scrollbar {
+    height: 8px; // 横向滚动条厚度
+    width: 0; // 无纵向滚动，不预留纵向槽位
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+    border-radius: 4px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #c8c8c8;
+    border-radius: 4px;
+
+    &:hover {
+      background: #a0a0a0;
+    }
+  }
+
+  &::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
+.table {
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+// ========== 整表选中（跨表格选区吸附 / Backspace 选中整表） ==========
+// 选区已吸附为整表范围：整表由 cellRangeHighlight 覆盖高亮，
+// 这里把单元格文字的原生选区高亮隐掉（否则整表蓝色覆盖上再叠一层
+// 每个字的原生选区色，视觉上很乱）。!important 用于压过全局
+// index.css 的 ::selection / .dark-mode ::selection 主题色。
+.wholeSelected {
+  & ::selection,
+  & *::selection {
+    background: transparent !important;
+    color: inherit;
+  }
+}
+
+// ========== 列宽拖拽 ==========
+.resizeHandle {
+  position: absolute;
+  width: 6px;
+  cursor: col-resize;
+  z-index: 15;
+  background: transparent;
+  transform: translateX(-50%);
+  transition: background 0.15s;
+
+  &:hover,
+  &.resizeHandleActive {
+    background: @color-primary;
+  }
+}
+
+.resizeIndicatorLine {
+  position: absolute;
+  width: 2px;
+  background-color: @color-primary;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.dragColHighlight {
+  position: absolute;
+  background-color: @color-primary;
+  opacity: 0.06;
+  z-index: 4;
+  pointer-events: none;
+}
+
+// ========== 行列头选择区 ==========
+// 行头：覆盖在表格左侧边缘，14px 宽，淡灰背景 + 左侧 3px 竖线
+.rowHeader {
+  position: absolute;
+  left: 0;
+  width: 14px;
+  cursor: var(--cursor-pointer);
+  z-index: 12;
+  background: rgba(0, 0, 0, 0.03);
+  transition: background 0.15s;
+
+  // 左侧主题色竖线
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 3px;
+    height: 100%;
+    background: @border-color;
+    transition: all 0.15s;
+  }
+
+  &:hover {
+    background: rgba(0, 0, 0, 0.06);
+
+    &::before {
+      width: 4px;
+      background: @color-primary;
+    }
+  }
+
+  &.rowHeaderSelected {
+    background: rgba(0, 0, 0, 0.06);
+
+    &::before {
+      width: 4px;
+      background: @color-primary;
+    }
+  }
+}
+
+// 列头点击检测 overlay — 透明，覆盖整个表格顶部
+.colHeaderOverlay {
+  position: absolute;
+  z-index: 16;
+  cursor: var(--cursor-pointer);
+}
+
+// 列头：覆盖在表格顶部边缘，14px 高，淡灰背景 + 顶部 3px 横线 + 右侧分隔线
+.colHeader {
+  position: absolute;
+  top: 0;
+  height: 14px;
+  cursor: var(--cursor-pointer);
+  z-index: 12;
+  background: rgba(0, 0, 0, 0.03);
+  transition: background 0.15s;
+  // 右侧分隔线，让每列独立可见
+  border-right: 1px solid @border-color;
+
+  // 顶部主题色横线
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 3px;
+    background: @border-color;
+    transition: all 0.15s;
+  }
+
+  &:hover,
+  &.colHeaderHovered {
+    background: rgba(0, 0, 0, 0.06);
+
+    &::before {
+      height: 4px;
+      background: @color-primary;
+    }
+  }
+
+  &.colHeaderSelected {
+    background: rgba(0, 0, 0, 0.06);
+
+    &::before {
+      height: 4px;
+      background: @color-primary;
+    }
+  }
+}
+
+// ========== hover 预览高亮 ==========
+.hoverHighlight {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  background-color: @text-tertiary;
+  opacity: 0.05;
+}
+
+// ========== 选中高亮 ==========
+.selectedHighlight {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-color: @color-primary;
+    opacity: 0.08;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px solid @color-primary;
+    opacity: 0.25;
+  }
+}
+
+// ========== 跨单元格整格选区（拖拽选中） ==========
+.cellRangeHighlight {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-color: @color-primary;
+    opacity: 0.12;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    border: 1.5px solid @color-primary;
+    opacity: 0.55;
+  }
+}
+
+// ========== 删除工具栏 ==========
+.selectionToolbar {
+  position: absolute;
+  // 位置通过行内样式控制（选中行/列的上方）
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #fff;
+  border: 1px solid @border-color;
+  border-radius: @radius-md;
+  padding: 4px 8px;
+  box-shadow: @shadow-sm;
+  z-index: 30;
+  animation: toolbarSlideIn 0.2s ease;
+
+  // 向下箭头指向表格
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: -5px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 5px solid @border-color;
+  }
+
+  &::before {
+    content: '';
+    position: absolute;
+    bottom: -3.5px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 3.5px solid transparent;
+    border-right: 3.5px solid transparent;
+    border-top: 3.5px solid #fff;
+    z-index: 1;
+  }
+
+  .toolbarBtn {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border: none;
+    background: transparent;
+    border-radius: @radius-sm;
+    cursor: var(--cursor-pointer);
+    font-size: @font-size-sm;
+    color: @text-primary;
+    transition: background 0.15s;
+    white-space: nowrap;
+
+    &:hover {
+      background: @bg-hover;
+    }
+  }
+}
+
+@keyframes toolbarSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+// ========== 悬浮横向滚动条（参考 template-table：中性灰细滑块 + 左右阴影） ==========
+// 仅在真的存在横向溢出时由 JS 控制出现；样式对齐原生滚动条观感（中性灰、非主题色）
+.hScrollOverlay {
+  position: fixed;
+  // 高于 docbar/返回顶部等浮层，避免被遮挡导致"看不到"
+  z-index: 1300;
+  pointer-events: auto;
+  // 热区加高到 18px（视觉滑块仍是 8px 细条），便于 hover 命中与拖动
+  height: 18px;
+  border-radius: 9px;
+  background-color: transparent;
+  user-select: none;
+  cursor: pointer;
+
+  &:hover {
+    background-color: transparent;
+  }
+}
+
+.hScrollTrack {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  cursor: pointer;
+}
+
+.hScrollThumb {
+  position: absolute;
+  // 细滑块垂直居中于热区，保持与原生滚动条观感一致
+  top: 5px;
+  height: 8px;
+  border-radius: 4px;
+  background-color: rgba(31, 35, 41, 0.35);
+  cursor: grab;
+  min-width: 36px;
+  transition: background-color 0.15s;
+
+  &:hover {
+    background-color: rgba(31, 35, 41, 0.6);
+  }
+
+  &:active {
+    background-color: rgba(31, 35, 41, 0.6);
+    cursor: grabbing;
+  }
+}
+
+// 右缘渐变阴影：提示右侧还有更多列可以继续滚动（参考模板 .right-shadow）
+.hScrollRightShadow {
+  position: fixed;
+  width: 10px;
+  z-index: 1299;
+  pointer-events: none;
+  user-select: none;
+  border-right: 1px solid rgb(222, 224, 227);
+  background-image: linear-gradient(
+    270deg,
+    rgba(222, 224, 227, 0.5),
+    rgba(222, 224, 227, 0)
+  );
+  transition: opacity 0.2s ease;
+}
+
+// 左缘渐变阴影：左侧还有被遮住的列
+.hScrollLeftShadow {
+  position: fixed;
+  width: 10px;
+  z-index: 1299;
+  pointer-events: none;
+  user-select: none;
+  border-left: 1px solid rgb(222, 224, 227);
+  background-image: linear-gradient(
+    90deg,
+    rgba(222, 224, 227, 0.5),
+    rgba(222, 224, 227, 0)
+  );
+  transition: opacity 0.2s ease;
+}
+
+// ========== 暗黑模式 ==========
+:global(.dark-mode) {
+  .scrollContainer {
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: #4a4e58;
+
+      &:hover {
+        background: #5e6370;
+      }
+    }
+  }
+
+  .selectionToolbar {
+    background: #1e1e1e;
+    border-color: #333;
+
+    &::before {
+      border-top-color: #1e1e1e;
+    }
+
+    &::after {
+      border-top-color: #333;
+    }
+
+    .toolbarBtn {
+      color: #e0e0e0;
+
+      &:hover {
+        background: #2a2a2a;
+      }
+    }
+  }
+
+  .rowHeader,
+  .colHeader {
+    background: rgba(255, 255, 255, 0.04);
+
+    &::before {
+      background: #333;
+    }
+
+    &:hover,
+    &.rowHeaderSelected,
+    &.colHeaderSelected,
+    &.colHeaderHovered {
+      background: rgba(255, 255, 255, 0.08);
+
+      &::before {
+        background: @color-primary;
+      }
+    }
+  }
+
+  .hoverHighlight {
+    background-color: #888;
+    opacity: 0.06;
+  }
+
+  .hScrollThumb {
+    background-color: rgba(255, 255, 255, 0.32);
+
+    &:hover,
+    &:active {
+      background-color: rgba(255, 255, 255, 0.6);
+    }
+  }
+
+  .hScrollRightShadow,
+  .hScrollLeftShadow {
+    border-color: rgba(255, 255, 255, 0.14);
+    background-image: none;
+    border-right: none;
+  }
+}

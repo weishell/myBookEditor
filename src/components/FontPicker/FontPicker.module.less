@@ -1,0 +1,87 @@
+﻿// 面板不画自己的卡片底：使用方（FloatBar 下拉 / ContextMenu Popover）外层已自带
+// 背景+圆角+阴影，再画一层会出现双重底图
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 160px;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  cursor: var(--cursor-pointer);
+  text-align: left;
+  font-size: 14px;
+  color: @text-primary;
+  border-radius: 4px;
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background-color: @bg-hover;
+  }
+
+  &:disabled {
+    cursor: wait;
+    opacity: 0.6;
+  }
+}
+
+:global(.dark-mode) .item {
+  color: var(--dm-text-primary, #e5e7eb);
+
+  &:hover {
+    background-color: var(--dm-bg-hover, #1e2532);
+  }
+}
+
+.itemActive {
+  background-color: color-mix(in srgb, var(--theme-primary) 12%, transparent);
+  color: var(--theme-primary);
+  font-weight: 500;
+
+  &:hover {
+    background-color: color-mix(in srgb, var(--theme-primary) 20%, transparent);
+  }
+}
+
+.name {
+  flex: 1;
+}
+
+.loading {
+  font-size: 12px;
+  color: @text-tertiary;
+  animation: blink 1s infinite;
+}
+
+:global(.dark-mode) .loading {
+  color: var(--dm-text-tertiary, #8c8c8c);
+}
+
+.badge {
+  font-size: 10px;
+  color: @text-tertiary;
+  background: @bg-hover;
+  padding: 1px 5px;
+  border-radius: 2px;
+}
+
+:global(.dark-mode) .badge {
+  color: var(--dm-text-tertiary, #8c8c8c);
+  background: var(--dm-bg-hover, #1e2532);
+}
+
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}

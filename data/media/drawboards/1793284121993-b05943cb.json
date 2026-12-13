@@ -1,0 +1,99 @@
+[
+  {
+    "id": "shape_1797064135339_g5pu087aq",
+    "type": "rounded-rectangle",
+    "x": 500.8000183105469,
+    "y": 305,
+    "width": 120,
+    "height": 60,
+    "borderRadius": 8,
+    "rotation": 0,
+    "style": {
+      "strokeColor": "#1f2937",
+      "fillColor": "#f8fafc",
+      "fillOpacity": 0.9,
+      "strokeWidth": 2,
+      "strokeDash": null
+    }
+  },
+  {
+    "id": "shape_1797064136411_p90ptotge",
+    "type": "rounded-rectangle",
+    "x": 659.1999816894531,
+    "y": 446.6000671386719,
+    "width": 120,
+    "height": 60,
+    "borderRadius": 8,
+    "rotation": 0,
+    "style": {
+      "strokeColor": "#1f2937",
+      "fillColor": "#f8fafc",
+      "fillOpacity": 0.9,
+      "strokeWidth": 2,
+      "strokeDash": null
+    }
+  },
+  {
+    "id": "shape_1797064136411_a2u8fyu19",
+    "type": "arrow",
+    "x": 560.8000183105469,
+    "y": 305,
+    "points": [
+      { "x": 560.8000183105469, "y": 305 },
+      { "x": 599.1999816894531, "y": 446.6000671386719 }
+    ],
+    "rotation": 0,
+    "style": {
+      "strokeColor": "#1f2937",
+      "fillColor": "transparent",
+      "strokeWidth": 2,
+      "strokeDash": null
+    },
+    "startBinding": { "toShapeId": "shape_1797064135339_g5pu087aq", "handle": "right" },
+    "endBinding": { "toShapeId": "shape_1797064136411_p90ptotge", "handle": "left", "auto": true },
+    "connectionType": "polyline",
+    "arrowHead": "end",
+    "dashed": false
+  },
+  {
+    "id": "shape_1797064146950_ck5fr0g50",
+    "type": "arrow",
+    "x": 500.8000183105469,
+    "y": 275,
+    "points": [
+      { "x": 500.8000183105469, "y": 275 },
+      { "x": 811.2000122070312, "y": 271.40000915527344 }
+    ],
+    "rotation": 0,
+    "style": {
+      "strokeColor": "#1f2937",
+      "fillColor": "transparent",
+      "strokeWidth": 2,
+      "strokeDash": null
+    },
+    "startBinding": { "toShapeId": "shape_1797064135339_g5pu087aq", "handle": "top" },
+    "connectionType": "polyline",
+    "arrowHead": "end",
+    "dashed": false,
+    "endBinding": {
+      "toShapeId": "shape_1797064148128_6z9zpz568",
+      "handle": "bottom",
+      "auto": false
+    }
+  },
+  {
+    "id": "shape_1797064148128_6z9zpz568",
+    "type": "circle",
+    "x": 811.2000122070312,
+    "y": 231.40000915527344,
+    "radius": 40,
+    "rotation": 0,
+    "style": {
+      "strokeColor": "#1f2937",
+      "fillColor": "#f8fafc",
+      "fillOpacity": 0.9,
+      "strokeWidth": 2,
+      "strokeDash": null
+    }
+  }
+]

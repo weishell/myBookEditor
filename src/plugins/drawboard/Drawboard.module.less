@@ -1,0 +1,302 @@
+// 画板（drawui）插件样式 - 飞书风格
+
+.wrapper {
+  margin: @spacing-sm 0;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  width: 100%;
+  position: relative;
+}
+
+.card {
+  position: relative;
+  align-self: center;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  border: 1px solid @border-color-light;
+  border-radius: @radius-sm;
+  background: var(--lw-paper, @bg-base);
+  cursor: var(--cursor-pointer);
+  /* 阅读模式下正文纸面整体 pointer-events:none，卡片自行恢复可交互（悬浮评论 / 双击进详情） */
+  pointer-events: auto;
+
+  &:hover {
+    border-color: @color-primary;
+  }
+}
+
+.titleBar {
+  display: flex;
+  align-items: center;
+  gap: @spacing-xs;
+  padding: @spacing-xs @spacing-md;
+  /* 部件底色：纹理壁纸下用偏灰的 --lw-chrome 打底 */
+  background: var(--lw-chrome, @bg-subtle);
+  border-bottom: 1px solid @border-color-lighter;
+  font-size: @font-size-sm;
+  color: @text-secondary;
+}
+
+.titleIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: @radius-sm;
+  background: @color-primary;
+  color: #fff;
+}
+
+.previewArea {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: @spacing-sm;
+  padding: @spacing-lg @spacing-md;
+  color: @text-tertiary;
+}
+
+// 缩略图承载层：绝对填充预览区，在文档卡片内回显整张画板
+.previewSvgWrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+// SVG 画板：填满预览区，object-fit:contain 保证整张画板按比例缩小完整呈现
+.previewSvgImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.emptyIcon {
+  opacity: 0.42;
+}
+
+.emptyText {
+  font-size: @font-size-sm;
+}
+
+.hint {
+  font-size: @font-size-xs;
+  color: @text-placeholder;
+}
+
+// 悬浮工具栏
+.toolbar {
+  position: absolute;
+  top: -40px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0;
+  justify-content: center;
+  align-items: center;
+  background-color: @bg-base;
+  border: 1px solid @border-color-light;
+  border-radius: @radius-md;
+  padding: 2px;
+  z-index: 10000;
+  box-shadow: @shadow-md;
+  white-space: nowrap;
+  /* 阅读模式下纸面禁用了指针事件，工具条自身需要恢复，否则点不到评论按钮 */
+  pointer-events: auto;
+}
+
+.toolbarButton {
+  height: 28px;
+  padding: 0 @spacing-sm;
+  border: none;
+  background-color: transparent;
+  border-radius: @radius-sm;
+  cursor: var(--cursor-pointer);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: @font-size-sm;
+  color: @text-secondary;
+
+  &:hover {
+    background-color: @bg-hover;
+  }
+}
+
+.toolbarButtonActive {
+  background-color: @color-primary;
+  color: #fff;
+
+  &:hover {
+    background-color: @color-primary;
+    color: #fff;
+  }
+}
+
+.toolbarDivider {
+  width: 1px;
+  height: 20px;
+  background-color: @border-color-light;
+  margin: @spacing-xs 2px;
+}
+
+// 评论按钮上的未解决会话数角标（跟随主题色，夜间模式同样适用）
+.commentCount {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: rgba(51, 112, 255, 0.14);
+  color: var(--lw-primary, #3370ff);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+// 全屏编辑器
+.fullscreen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  z-index: 10000;
+  background: #f2f3f1;
+}
+
+// ⚠️ drawui 的「快捷键说明」抽屉用 createPortal 挂到 document.body，自带 z-index: 500。
+// 已核对 drawui-react 0.11.0 的 dist/styles.css：`.drawui-shortcut-backdrop` 仍是 500，
+// 画板全屏层是 10000，两者在同一个层叠上下文（body 的直接子节点）里比大小 → 抽屉虽然渲染了
+// （DOM 里能查到、宽度 360px），但被全屏层整个盖住，屏幕上什么也看不到、点也点不到，
+// 用户感知就是「快捷键弹框点不开」。所以这段覆盖在 0.11.0 下仍然必要，不能删。
+// 这两个类名只由 drawui 产出，覆盖不会波及项目其它浮层。
+// 用 body 做前缀而不是裸类名：drawui 的 styles.css 是另一份独立 CSS，注入顺序不受 import
+// 顺序保证，同特异性下谁后到谁赢（实测输了）。多一层元素选择器才能稳定压过它。
+// 升级 drawui 时重新确认一次：若它把 500 调到 10000 以上，这里就可以移除。
+:global(body .drawui-shortcut-backdrop),
+:global(body .drawui-shortcut-drawer) {
+  z-index: 10001;
+}
+
+// 退出栏：drawui 的 .drawui-canvas-board 会把整个视口铺满（position:fixed; inset:0），
+// 因此在 flex 流里会被盖住。这里改用 fixed + 高 z-index 浮在画布之上。
+.header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 101;
+  box-sizing: border-box;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: @spacing-sm;
+  padding: 0 @spacing-md;
+  background: @bg-base;
+  border-bottom: 1px solid @border-color-light;
+  color: @text-secondary;
+}
+
+.headerTitle {
+  display: flex;
+  align-items: center;
+  gap: @spacing-xs;
+  font-size: @font-size-sm;
+  color: @text-secondary;
+}
+
+.headerHint {
+  flex: 1;
+  text-align: right;
+  font-size: @font-size-xs;
+  color: @text-placeholder;
+}
+
+// 阅读模式的只读预览区：避开 44px 退出栏，预览图等比铺满
+.previewBody {
+  position: absolute;
+  top: 44px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  background: #fff;
+}
+
+.headerClose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: @radius-sm;
+  background: transparent;
+  color: @text-secondary;
+  cursor: var(--cursor-pointer);
+
+  &:hover {
+    background: @bg-hover;
+  }
+}
+
+// 画布承载区：铺满全屏宿主，作为 drawui 各层的定位参考
+.body {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+}
+
+// 关键修复（对齐 img.txt：飞书用流内 relative/absolute，不用 fixed，滚动不分离）：
+// drawui 默认把这些层 position:fixed 钉在视口上。一旦祖先存在 transform，fixed 会退化
+// 成相对该祖先定位，页面滚动时外框与内部图形坐标脱节而分离/偏移。
+// 这里统一改为 relative 到本 .body（.fullscreen 是 fixed，作其定位包含块），
+// 于是外框、工具栏、缩放、小地图、状态栏与画布内容永远作为一体移动。
+.body :global(.drawui-canvas-board),
+.body :global(.drawui-toolbar),
+.body :global(.drawui-toolbar-container),
+.body :global(.drawui-zoom-control),
+.body :global(.drawui-status-bar),
+.body :global(.drawui-style-panel),
+.body :global(.drawui-minimap) {
+  position: absolute;
+}
+
+// drawui 各层已按 absolute 相对 .body 布局；这里把顶部工具条/右侧缩放面板下移，
+// 避让 44px 的退出栏。
+// 注意：0.2.x 的 DOM 是嵌套的 —— .drawui-toolbar-container > .drawui-toolbar、
+// .drawui-zoom-control > .drawui-zoom-level。top 只能设在「外层」一处：
+// 内层再设会与外层叠加（64+64=128px，顶部凭空多出一条大空白）；
+// .drawui-zoom-level 还是 zoom-control 的流内子元素，绝不能绝对定位。
+.body :global(.drawui-toolbar-container),
+.body :global(.drawui-zoom-control) {
+  top: 64px;
+}
+
+// 内层归零：严格跟随外层，不再额外偏移
+.body :global(.drawui-toolbar) {
+  top: 0;
+}

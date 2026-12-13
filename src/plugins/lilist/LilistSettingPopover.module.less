@@ -1,0 +1,122 @@
+﻿// 编号设置弹框样式 —— 飞书风格：圆角卡片 + 柔和阴影，颜色全部走主题变量，不写死
+
+.popover {
+  position: fixed;
+  z-index: 1050;
+  box-sizing: border-box;
+  padding: @spacing-sm;
+  background-color: @bg-base;
+  border: 1px solid @border-color-light;
+  border-radius: @radius-md;
+  box-shadow: @shadow-md;
+}
+
+.option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: @spacing-sm;
+  padding: 6px @spacing-sm;
+  border: none;
+  background: transparent;
+  border-radius: @radius-sm;
+  cursor: var(--cursor-pointer);
+  text-align: left;
+  font-size: @font-size-md;
+  color: @text-primary;
+
+  &:hover:not(:disabled) {
+    background-color: @bg-hover;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+    color: @text-tertiary;
+  }
+}
+
+.optionIcon {
+  flex-shrink: 0;
+  color: @text-secondary;
+
+  .option:hover:not(:disabled) & {
+    color: @text-primary;
+  }
+}
+
+// 修改编号值面板：左侧返回箭头 + 右侧两行（当前值 / 新编号），正文不出现输入框
+.modifyPanel {
+  display: flex;
+  align-items: flex-start;
+  gap: @spacing-xs;
+}
+
+.backButton {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 3px;
+  padding: 0;
+  border: none;
+  border-radius: @radius-sm;
+  background: transparent;
+  color: @text-secondary;
+  cursor: var(--cursor-pointer);
+
+  &:hover {
+    background-color: @bg-hover;
+    color: @text-primary;
+  }
+}
+
+.modifyBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: @spacing-sm;
+}
+
+.modifyRow {
+  display: flex;
+  align-items: center;
+  gap: @spacing-xs;
+}
+
+.modifyLabel {
+  flex-shrink: 0;
+  font-size: @font-size-md;
+  color: @text-primary;
+  white-space: nowrap;
+}
+
+.modifyInput {
+  flex: 1;
+  min-width: 0;
+}
+
+// H 标题当前值：完整层级路径（1.1 等），伪装成禁用输入框外观
+.currentPath {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 24px;
+  line-height: 22px;
+  padding: 0 8px;
+  border: 1px solid @border-color-light;
+  border-radius: @radius-sm;
+  background-color: @bg-hover;
+  color: @text-secondary;
+  font-size: @font-size-md;
+  text-align: center;
+}
+
+.modifyHint {
+  font-size: @font-size-sm;
+  color: @text-tertiary;
+  line-height: @line-height-tight;
+}

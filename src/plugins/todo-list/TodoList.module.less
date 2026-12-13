@@ -1,0 +1,59 @@
+﻿// TodoList 组件样式
+
+.container {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: @spacing-xs 0;
+  min-height: 24px;
+  padding-left: 28px; // 给 checkboxWrapper 留出绝对定位空间
+}
+
+// Checkbox 外层：绝对定位，扩大点击区域
+// 从文档流移除，防止光标出现在方块附近
+.checkboxWrapper {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: var(--cursor-pointer);
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: auto;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.checkbox {
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  min-height: 16px;
+  margin: 0;
+  border-radius: @radius-sm;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0;
+  transition: all 0.15s ease;
+  outline: none;
+  box-sizing: border-box;
+  pointer-events: none; // 事件由 wrapper 统一处理
+}
+
+.checkboxIcon {
+  pointer-events: none;
+}
+
+.text {
+  flex: 1;
+  font-size: @font-size-md;
+  line-height: @line-height-base;
+  transition: all 0.15s ease;
+  word-break: break-word;
+}

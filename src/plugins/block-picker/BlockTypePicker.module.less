@@ -1,0 +1,250 @@
+﻿// 块类型选择器样式（飞书风格）
+// 基础组为按钮组（与左侧菜单顶部 toolbar 视觉一致），常用组为列表项
+
+.picker {
+  // 宽度 = 6×36 + 5×2 = 226；与左侧 DocBar 块类型区 .btn (36) 容器对齐
+  width: 226px;
+  box-sizing: border-box;
+  padding: 0;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+}
+
+.groupLabel {
+  padding: @spacing-xs @spacing-sm;
+  font-size: @font-size-xs;
+  color: @text-tertiary;
+  user-select: none;
+}
+
+.groupDivider {
+  height: 1px;
+  background-color: @border-color-light;
+  margin: @spacing-xs 0;
+}
+
+// 基础组按钮组
+.toolbar {
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+
+  // SVG 图标与字符按钮等大（跟 ContextMenu 一致）
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.btn {
+  width: 36px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  cursor: var(--cursor-pointer);
+  text-align: center;
+  font-size: @font-size-md;
+  color: @text-primary;
+  border-radius: @radius-sm;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &:hover {
+    background-color: @bg-hover;
+  }
+}
+
+.btnBold {
+  composes: btn;
+  font-size: @font-size-sm;
+  font-weight: bold;
+}
+
+.btnMono {
+  composes: btn;
+  font-size: @font-size-sm;
+  font-family: monospace;
+}
+
+// 常用组列表项
+.item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: @spacing-sm;
+  padding: @spacing-xs @spacing-sm;
+  border: none;
+  background: transparent;
+  cursor: var(--cursor-pointer);
+  text-align: left;
+  font-size: @font-size-base;
+  color: @text-primary;
+  border-radius: @radius-sm;
+
+  &:hover {
+    background-color: @bg-hover;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+    color: @text-tertiary;
+
+    &:hover {
+      background-color: transparent;
+    }
+  }
+}
+
+.itemIcon {
+  width: 20px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: @font-size-sm;
+  font-weight: 600;
+  color: @text-secondary;
+}
+
+// 分栏选择面板
+.columnPicker {
+  display: flex;
+  gap: @spacing-xs;
+  padding: @spacing-xs;
+}
+
+// 常用组列表项容器：为表格 / 分栏的二级浮层提供定位参照
+.itemWrap {
+  position: relative;
+}
+
+.itemLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// 二级浮层入口箭头（飞书同款）
+.chevron {
+  flex-shrink: 0;
+  color: @text-tertiary;
+  font-size: 14px;
+  line-height: 1;
+}
+
+// 表格尺寸 / 分栏数量的二级浮层
+.flyout {
+  position: absolute;
+  left: calc(100% + 6px);
+  top: -6px;
+  z-index: 20;
+  padding: @spacing-xs;
+  background: @bg-base;
+  border: 1px solid @border-color-light;
+  border-radius: @radius-md;
+  box-shadow: @shadow-md;
+}
+
+// 靠近视口右侧时改到左边展开
+.flyoutLeft {
+  left: auto;
+  right: calc(100% + 6px);
+}
+
+.sizePanel {
+  width: 196px;
+}
+
+.sizeLabel {
+  padding: 4px 6px 8px;
+  font-size: @font-size-xs;
+  color: @text-secondary;
+  user-select: none;
+}
+
+.sizeGrid {
+  display: grid;
+  grid-template-columns: repeat(8, 18px);
+  grid-auto-rows: 18px;
+  gap: 3px;
+  padding: 2px;
+}
+
+.sizeCell {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid @border-color-light;
+  border-radius: 3px;
+  background: @bg-hover;
+  cursor: var(--cursor-pointer);
+  transition: background-color 0.1s ease, border-color 0.1s ease;
+
+  &:hover {
+    border-color: var(--theme-primary, #1890ff);
+  }
+}
+
+.sizeCellActive {
+  background: color-mix(in srgb, var(--theme-primary, #1890ff) 22%, transparent);
+  border-color: var(--theme-primary, #1890ff);
+}
+
+.columnPreset {
+  flex: 1;
+  min-width: 0;
+  height: 60px;
+  border: 1px solid @border-color-light;
+  border-radius: @radius-sm;
+  background: transparent;
+  cursor: var(--cursor-pointer);
+  padding: 6px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+
+  &:hover {
+    border-color: var(--theme-primary, #1890ff);
+    background: @bg-hover;
+  }
+}
+
+.columnPreview {
+  display: flex;
+  gap: 3px;
+  height: 100%;
+  align-items: stretch;
+}
+
+.columnPreviewBar {
+  flex: 1;
+  border-radius: 2px;
+  background: #e5e7eb;
+
+  &:nth-child(1) {
+    background: var(--theme-primary, #1890ff);
+    opacity: 0.45;
+  }
+}
+
+.columnBack {
+  width: 100%;
+  padding: @spacing-xs @spacing-sm;
+  border: none;
+  background: transparent;
+  color: @text-secondary;
+  cursor: var(--cursor-pointer);
+  text-align: left;
+  font-size: @font-size-sm;
+
+  &:hover {
+    color: @text-primary;
+    background: @bg-hover;
+  }
+}

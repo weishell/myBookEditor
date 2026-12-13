@@ -1,0 +1,235 @@
+:root {
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC',
+    'Helvetica Neue', Arial, sans-serif;
+  line-height: 1.65;
+  font-weight: 400;
+  font-size: 15px;
+  color: #1f2329;
+  background-color: #f5f7fb;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: 'tnum' 1, 'cv11' 1;
+
+  /* 主题色 - 运行时可由 ThemeContext 动态修改 */
+  --theme-primary: #3370ff;
+
+  /* 更克制的阴影层级，避免“卡片堆砌”的廉价感 */
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px rgba(16, 24, 40, 0.05);
+  --shadow-lift: 0 4px 12px rgba(16, 24, 40, 0.07), 0 16px 40px rgba(16, 24, 40, 0.08);
+}
+
+/* 只读阅读场景：更克制的基础字号与更顺滑的字距 */
+body {
+  font-size: 15px;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  /* 清雅的纸感底色：极淡的主题色/青绿晕染，点缀而不抢内容（选了壁纸时会被壁纸覆盖） */
+  background-color: #f6f7f9;
+  background-image:
+    radial-gradient(1100px 480px at 88% -140px, color-mix(in srgb, var(--theme-primary) 6%, transparent), transparent 62%),
+    radial-gradient(900px 460px at -10% 340px, rgba(65, 181, 132, 0.05), transparent 60%);
+  background-repeat: no-repeat;
+}
+
+/* 暗黑模式下关掉浅色晕染（底色由 ThemeContext 内联接管） */
+html.dark-mode body {
+  background-image: none;
+}
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+}
+
+/* ================== 光标主题 ==================
+   默认三态变量由 CursorContext 在运行时写入：
+   --cursor-arrow（默认箭头）/ --cursor-text（文本竖线）/ --cursor-pointer（小手）。
+   组件只在需要替换三态的位置引用对应变量（功能型 cursor 如 col-resize/move
+   一律保持原样，避免破坏拖拽等交互）。 */
+:root {
+  --cursor-arrow: default;
+  --cursor-text: text;
+  --cursor-pointer: pointer;
+}
+
+html,
+body {
+  cursor: var(--cursor-arrow);
+}
+
+/* 文本编辑处：编辑器正文、输入框、多行输入、以及任何可编辑容器 */
+input,
+textarea,
+[contenteditable],
+[role='textbox'],
+.caret-theme {
+  cursor: var(--cursor-text);
+}
+
+/* 选区颜色 - 跟随主题色，透明度较低保证可读性 */
+::selection {
+  background-color: color-mix(in srgb, var(--theme-primary) 28%, transparent);
+}
+
+/* 暗黑模式下选区需要更强的对比度 - 偏白色 */
+.dark-mode ::selection {
+  background-color: color-mix(in srgb, #ffffff 28%, var(--theme-primary));
+  color: #ffffff;
+}
+
+/* 光标颜色 - 跟随主题色 */
+.caret-theme {
+  caret-color: var(--theme-primary);
+}
+
+/* ================== 整块选中（非文本块/表格/提示块等复杂组件） ==================
+   由 withDelete 的「先选中再删除」、withBlockSelection 的跨表格吸附产生：
+   选中态用块级描边表达（比逐字选区更清楚），同时隐藏内部文字的原生选区高亮 ——
+   否则整体描边之上还会叠一层每个字的选区色，视觉很乱。
+   标记来自 ElementWrapper / Table 的 data-whole-selected 属性。 */
+[data-whole-selected='true'] {
+  outline: 2px solid color-mix(in srgb, var(--theme-primary) 72%, transparent);
+  /* 与块自身边框重合（不留缝），视觉上只有一层选中框 */
+  outline-offset: 0;
+  border-radius: 6px;
+}
+
+/* 贴身描边的 void 块（图片/附件/流程图…）：描边由 ElementWrapper 的
+   贴身覆盖层画到视觉根上，wrapper 本身不再画通栏描边。 */
+[data-whole-selected='true'][data-fit-outline='true'] {
+  outline: none;
+}
+
+/* 贴身选中描边覆盖层（由 ElementWrapper 按 data-visual-root 的实测框定位，
+   与插件自身边框重合，替代插件原来的 selected 外框） */
+.whole-block-fit-outline {
+  position: absolute;
+  border: 2px solid color-mix(in srgb, var(--theme-primary) 72%, transparent);
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 5;
+}
+
+[data-whole-selected='true'] ::selection,
+[data-whole-selected='true'] *::selection {
+  background: transparent !important;
+  color: inherit;
+}
+
+/* 暗黑模式下光标需要更明显 - 偏白色 */
+.dark-mode .caret-theme {
+  caret-color: color-mix(in srgb, #ffffff 60%, var(--theme-primary));
+}
+
+/* ================== 非文本插件内禁止出现文本光标 ==================
+   slate-react 对「块级 void 元素」（图表/流程图/日历/倒计时/时间轴/文件/视频/图片/分割线/
+   嵌入/公式/提及…）不会设置 contenteditable=false，而是塞一个 height:0、color:transparent
+   的占位文本（data-slate-spacer）来表示"该 void 被选中"。这个占位文本仍然会被浏览器渲染出
+   一条竖线光标，表现为「点击插件块的空白处 / 键盘移动选区后，出现莫名其妙的闪烁光标」。
+   这里在结构层统一禁止：void 子树内不显示文本光标。
+   与 useNonEditableCaretGuard（阻止 mousedown 落位）互为补充、覆盖所有现有与将来的插件。 */
+[data-slate-void],
+[data-slate-void] [data-slate-spacer] {
+  caret-color: transparent;
+}
+
+/* 例外：void 内部真正的输入控件 / 嵌套可编辑区（如时间轴的编辑字段）必须保留可见光标，
+   否则会被上面的 transparent 继承掉、导致这些字段无法输入。 */
+[data-slate-void] input,
+[data-slate-void] textarea,
+[data-slate-void] select,
+[data-slate-void] [contenteditable='true'],
+[data-slate-void] [contenteditable=''] {
+  caret-color: var(--theme-primary);
+}
+
+/* ================== 软换行（Shift+Enter）==================
+   Shift+Enter 在同一个块内插入 '\n' 字符（不拆块，见 events/keyboard/handleKeyDown.ts）。
+   slate-react 把文本渲染在 <span data-slate-string> 里，默认 white-space: normal，
+   '\n' 会被折叠成空格、看起来"没反应"。这里统一改成 pre-wrap，让 '\n' 真正折行。
+   代码块 / 提示块本身已各自声明 pre-wrap，对它们无副作用。 */
+[data-slate-editor] [data-slate-string] {
+  white-space: pre-wrap;
+}
+
+/* ================== 代码块内 antd Select 全局样式 ================== */
+
+/* 默认模式：边框和文字跟随主题色；底色透明，跟随代码块工具条的 --lw-chrome 底色 */
+.codeblock-select .ant-select-selector {
+  border-color: color-mix(in srgb, var(--theme-primary) 55%, #d9d9d9) !important;
+  background-color: transparent !important;
+}
+
+.codeblock-select .ant-select-selection-item {
+  color: var(--theme-primary) !important;
+}
+
+.codeblock-select .ant-select-arrow {
+  color: color-mix(in srgb, var(--theme-primary) 70%, #999) !important;
+}
+
+/* hover / focus 时边框完全变主题色 */
+.codeblock-select:hover .ant-select-selector,
+.codeblock-select.ant-select-focused .ant-select-selector {
+  border-color: var(--theme-primary) !important;
+}
+
+/* 暗黑模式：暗底亮字 */
+.dark-mode .codeblock-select .ant-select-selector {
+  background-color: #1a2130 !important;
+  border-color: #2b3240 !important;
+}
+
+.dark-mode .codeblock-select:hover .ant-select-selector {
+  border-color: #9ca3af !important;
+}
+
+.dark-mode .codeblock-select.ant-select-focused .ant-select-selector {
+  border-color: var(--theme-primary) !important;
+}
+
+.dark-mode .codeblock-select .ant-select-selection-item {
+  color: #e5e7eb !important;
+}
+
+.dark-mode .codeblock-select .ant-select-selection-placeholder {
+  color: #6b7280 !important;
+}
+
+.dark-mode .codeblock-select .ant-select-arrow {
+  color: #9ca3af !important;
+}
+
+/* 下拉菜单（portal 渲染到 body） */
+.dark-mode .codeblock-select-dropdown {
+  background-color: #1a2130 !important;
+}
+
+.dark-mode .codeblock-select-dropdown .ant-select-item {
+  color: #e5e7eb !important;
+}
+
+.dark-mode .codeblock-select-dropdown .ant-select-item-option-selected {
+  background-color: color-mix(in srgb, var(--theme-primary) 20%, #1e2532) !important;
+  color: #e5e7eb !important;
+}
+
+.dark-mode .codeblock-select-dropdown .ant-select-item-option-active {
+  background-color: #1e2532 !important;
+}
+
+

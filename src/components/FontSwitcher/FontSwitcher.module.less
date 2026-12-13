@@ -1,0 +1,53 @@
+﻿.button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--theme-primary) 55%, @border-color-light);
+  background: @bg-base;
+  cursor: var(--cursor-pointer);
+  font-size: 14px;
+  color: var(--theme-primary);
+  border-radius: 6px;
+  transition: all 0.15s ease;
+  min-width: 80px;
+
+  &:hover {
+    background-color: color-mix(in srgb, var(--theme-primary) 8%, @bg-subtle);
+    border-color: var(--theme-primary);
+  }
+}
+
+.icon {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.label {
+  font-size: 13px;
+  max-width: 60px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arrow {
+  font-size: 10px;
+  color: color-mix(in srgb, var(--theme-primary) 70%, #999);
+}
+
+/* 暗黑模式下：themeColor 可能是深黑色，在暗底上看不见，按钮改用亮色 */
+:global(.dark-mode) .button {
+  color: var(--dm-text-primary, #e5e7eb);
+  border-color: var(--dm-border, #2b3240);
+
+  &:hover {
+    background-color: var(--dm-bg-hover, #1e2532);
+    border-color: var(--dm-text-primary, #e5e7eb);
+    color: var(--dm-text-primary, #e5e7eb);
+  }
+}
+
+:global(.dark-mode) .arrow {
+  color: var(--dm-text-secondary, #9ca3af);
+}

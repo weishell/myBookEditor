@@ -1,0 +1,329 @@
+.page {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 8px 0 48px;
+}
+
+/* ========== 顶部：面包屑 + 保存状态/删除 ========== */
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: @text-tertiary;
+}
+
+.crumb a {
+  color: @text-secondary;
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.crumb a:hover {
+  color: @color-primary;
+}
+
+.crumbSep {
+  opacity: 0.6;
+}
+
+.crumbCurrent {
+  color: @text-secondary;
+}
+
+/* ========== 本机草稿提示（保存失败时的兜底入口） ========== */
+.draftBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  border: 1px solid rgba(250, 140, 22, 0.32);
+  border-left: 3px solid @color-orange;
+  border-radius: @radius-md;
+  background: rgba(250, 140, 22, 0.07);
+  font-size: @font-size-sm;
+  line-height: @line-height-base;
+  color: @text-secondary;
+}
+
+.draftDot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: @color-orange;
+}
+
+/* 保存冲突：另一个窗口改过同一篇，用比草稿更醒目的警示色 */
+.conflictBar {
+  border-color: rgba(255, 77, 79, 0.32);
+  border-left-color: @color-danger;
+  background: rgba(255, 77, 79, 0.06);
+}
+
+.conflictDot {
+  background: @color-danger;
+}
+
+.draftText {
+  flex: 1;
+  min-width: 0;
+}
+
+.draftActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.draftPrimary,
+.draftGhost {
+  height: 26px;
+  padding: 0 12px;
+  border-radius: @radius-sm;
+  font-size: @font-size-sm;
+  font-family: inherit;
+  cursor: var(--cursor-pointer, pointer);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.draftPrimary {
+  border: 1px solid transparent;
+  background: @color-orange;
+  color: #fff;
+
+  &:hover {
+    background: darken(@color-orange, 6%);
+  }
+}
+
+.draftGhost {
+  border: 1px solid @border-color;
+  background: transparent;
+  color: @text-tertiary;
+
+  &:hover {
+    border-color: @color-orange;
+    color: @color-orange;
+  }
+}
+
+/* ========== 正文（编辑器） ========== */
+.editorWrap {
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid @border-color-light;
+  /* 浅色壁纸下跟着纸面一起半透明，不要压成纯白一块 */
+  background: var(--lw-paper, @bg-base);
+  box-shadow: var(--shadow-lift);
+}
+
+/* ========== 保存状态 / 删除 / 加载态 ========== */
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.saveHint {
+  font-size: 12px;
+  color: @text-tertiary;
+
+  &[data-state='saved'] {
+    color: @color-success;
+  }
+
+  &[data-state='error'] {
+    color: #e5484d;
+  }
+}
+
+.deleteBtn {
+  padding: 3px 12px;
+  border: 1px solid #f0d5d5;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 12px;
+  font-family: inherit;
+  color: #cf1322;
+  cursor: var(--cursor-pointer, pointer);
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background: #fff1f0;
+  }
+}
+
+.exportBtn {
+  padding: 3px 12px;
+  border: 1px solid @border-color;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 12px;
+  font-family: inherit;
+  color: @text-secondary;
+  cursor: var(--cursor-pointer, pointer);
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease;
+
+  &:hover:not(:disabled) {
+    border-color: @color-primary;
+    color: @color-primary;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.exportError {
+  margin: -8px 0 16px;
+  padding: 9px 12px;
+  border: 1px solid rgba(229, 72, 77, 0.28);
+  border-left: 3px solid #e5484d;
+  border-radius: @radius-md;
+  background: rgba(229, 72, 77, 0.06);
+  font-size: @font-size-sm;
+  color: #cf1322;
+}
+
+.stateBox {
+  padding: 56px 24px;
+  text-align: center;
+  font-size: 13.5px;
+  color: @text-tertiary;
+}
+
+.stateHint {
+  margin-top: 6px;
+  font-size: 12px;
+  color: @text-placeholder;
+}
+
+/* ========== 上一篇 / 下一篇 ==========
+   放在正文纸面（含全文评论）下方，左右两栏对称；跨分类时用分类色点出来 */
+.docNav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.navCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 13px 16px;
+  border: 1px solid @border-color-light;
+  border-radius: 14px;
+  background: var(--lw-paper, @bg-base);
+  text-decoration: none;
+  cursor: var(--cursor-pointer, pointer);
+  transition:
+    border-color 0.16s ease,
+    transform 0.16s ease,
+    box-shadow 0.16s ease;
+
+  &:hover {
+    border-color: var(--theme-primary);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-lift);
+  }
+}
+
+.navNext {
+  text-align: right;
+
+  .navLabel {
+    justify-content: flex-end;
+  }
+}
+
+.navEmpty {
+  cursor: default;
+  opacity: 0.55;
+
+  &:hover {
+    border-color: @border-color-light;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .navTitle {
+    font-weight: 500;
+    color: @text-secondary;
+  }
+}
+
+.navLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: @text-tertiary;
+}
+
+.navArrow {
+  color: var(--theme-primary);
+}
+
+.navCat {
+  font-size: 11.5px;
+}
+
+.navTitle {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  color: @text-primary;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ========== 暗黑模式 ========== */
+:global(.dark-mode) .navCard {
+  background: color-mix(in srgb, var(--dm-bg-base, #121721) 82%, transparent);
+  border-color: var(--dm-border-light, #202837);
+}
+
+:global(.dark-mode) .navTitle {
+  color: var(--dm-text-primary, #e5e7eb);
+}
+
+:global(.dark-mode) .navLabel {
+  color: var(--dm-text-tertiary, #6b7280);
+}
+
+@media (max-width: 720px) {
+  .docNav {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+:global(.dark-mode) .crumb {
+  color: var(--dm-text-tertiary, #6b7280);
+}
+
+:global(.dark-mode) .crumb a,
+:global(.dark-mode) .crumbCurrent {
+  color: var(--dm-text-secondary, #9ca3af);
+}
+
+:global(.dark-mode) .editorWrap {
+  background: color-mix(in srgb, var(--dm-bg-base, #121721) 82%, transparent);
+  border-color: var(--dm-border-light, #202837);
+}

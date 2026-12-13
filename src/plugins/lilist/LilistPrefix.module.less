@@ -1,0 +1,34 @@
+﻿.prefix {
+  display: inline-block;
+  // 兜底宽度；实际宽度由 getLilistPrefixWidth() 以内联 min-width 给出，
+  // 必须与 Paragraph / Heading 的悬挂缩进（padding-left）保持同一个值。
+  min-width: 1.2em;
+  margin-right: 6px;
+  text-align: right;
+  white-space: nowrap;
+  user-select: none;
+}
+
+// 有序编号：飞书同款字体；颜色跟随主题变量（暗黑模式自动适配），不写死
+.olNumber {
+  font-family: 'Helvetica Neue', Consolas, sans-serif;
+  color: @color-primary;
+  cursor: var(--cursor-pointer);
+  border-radius: @radius-sm;
+
+  &:hover {
+    background-color: @bg-hover;
+  }
+}
+
+// 无序符号：颜色与有序编号统一（跟随主题变量，暗黑模式自动适配），不写死
+.ulBullet {
+  color: @color-primary;
+}
+
+// 暗黑模式：主题色本身接近黑色（#1f1f1f），深底上不可见，
+// 降级为暗色文字色（与 DocBar 暗色图标同一约定）
+:global(.dark-mode) .olNumber,
+:global(.dark-mode) .ulBullet {
+  color: var(--dm-text-primary, #e5e7eb);
+}

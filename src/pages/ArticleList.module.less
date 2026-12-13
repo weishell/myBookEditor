@@ -1,0 +1,230 @@
+.page {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 8px 0 48px;
+}
+
+/* ========== 面包屑 ========== */
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+  font-size: 13px;
+  color: @text-tertiary;
+}
+
+.crumb a {
+  color: @text-secondary;
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.crumb a:hover {
+  color: @color-primary;
+}
+
+.crumbSep {
+  opacity: 0.6;
+}
+
+/* ========== 头部 ========== */
+.header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.headerIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  font-size: 26px;
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+}
+
+.title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: @text-primary;
+}
+
+.subtitle {
+  margin: 6px 0 0;
+  font-size: 13px;
+  /* 直接压在壁纸上时浅灰几乎看不见，提到二级文字色保证可读 */
+  color: @text-secondary;
+}
+
+/* 壁纸变清晰后底图明暗会透上来，再压深一档，保证 13px 小字不糊 */
+:global(.light-wallpaper) .subtitle {
+  color: #3f3f3f;
+}
+
+/* ========== 导入文档 ========== */
+.headerActions {
+  margin-left: auto;
+}
+
+.importBtn {
+  padding: 7px 16px;
+  border: 1px solid @color-primary;
+  border-radius: @radius-md;
+  background: transparent;
+  color: @color-primary;
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.importBtn:hover:not(:disabled) {
+  background: @color-primary;
+  color: #fff;
+}
+
+.importBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.importStatus,
+.importError {
+  margin: -6px 0 18px;
+  padding: 10px 14px;
+  border-radius: @radius-md;
+  font-size: 13px;
+  line-height: 1.6;
+  background: @bg-subtle;
+  color: @text-secondary;
+}
+
+.importError {
+  color: @color-danger;
+}
+
+.importLink {
+  margin-left: 8px;
+  color: @color-primary;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.importLink:hover {
+  text-decoration: underline;
+}
+
+.dropOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+}
+
+.dropCard {
+  padding: 28px 44px;
+  border: 2px dashed rgba(255, 255, 255, 0.9);
+  border-radius: @radius-lg;
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-size: 15px;
+}
+
+/* ========== 列表容器 ========== */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ========== 分页 ========== */
+.pager {
+  display: flex;
+  justify-content: center;
+  margin-top: 28px;
+}
+
+.empty {
+  padding: 60px 0;
+  text-align: center;
+  font-size: 14px;
+  color: @text-tertiary;
+}
+
+/* ========== 修复确认弹窗 ========== */
+.repairIssues {
+  max-height: 220px;
+  margin: 10px 0 0;
+  padding-left: 20px;
+  overflow: auto;
+  font-size: 13px;
+  line-height: 1.7;
+  color: @text-secondary;
+}
+
+.repairIssues strong {
+  color: @text-primary;
+  font-weight: 600;
+}
+
+.repairMore {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: @text-tertiary;
+}
+
+.repairWarning {
+  margin: 14px 0 0;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, #fa8c16 8%, transparent);
+  border-left: 3px solid #fa8c16;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: @text-secondary;
+}
+
+:global(.dark-mode) .repairIssues {
+  color: var(--dm-text-secondary, #9ca3af);
+}
+
+:global(.dark-mode) .repairIssues strong {
+  color: var(--dm-text-primary, #e5e7eb);
+}
+
+:global(.dark-mode) .repairMore {
+  color: var(--dm-text-tertiary, #6b7280);
+}
+
+:global(.dark-mode) .repairWarning {
+  color: var(--dm-text-secondary, #9ca3af);
+}
+
+/* ========== 暗黑模式 ========== */
+:global(.dark-mode) .crumb {
+  color: var(--dm-text-tertiary, #6b7280);
+}
+
+:global(.dark-mode) .crumb a {
+  color: var(--dm-text-secondary, #9ca3af);
+}
+
+:global(.dark-mode) .title {
+  color: var(--dm-text-primary, #e5e7eb);
+}
+
+:global(.dark-mode) .subtitle,
+:global(.dark-mode) .empty {
+  color: var(--dm-text-tertiary, #6b7280);
+}

@@ -1,0 +1,123 @@
+// 站点外壳：容器 + 主内容区
+// 顶栏（logo/导航/搜索 + 滚动折叠）已拆到 components/AppHeader
+
+.container {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: @bg-page;
+  color: @text-primary;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.main {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  padding: 24px 32px;
+  transition: background-color 0.2s;
+}
+
+// 宽屏桌面：两侧对称留白，首页/列表页可以把内容铺得宽一些
+@media (min-width: 1500px) {
+  .main {
+    padding: 24px 56px;
+  }
+}
+
+/* 路由 chunk 加载态：只放一个居中小转圈，避免懒加载时白屏跳动 */
+.routeFallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 45vh;
+}
+
+.routeFallbackSpinner {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid @border-color-light;
+  border-top-color: @text-tertiary;
+  animation: routeFallbackSpin 0.8s linear infinite;
+}
+
+@keyframes routeFallbackSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 文档路由专属：左侧要给 200px 的固定目录让出空间。
+   ⚠️ 必须只在文档路由生效 —— 首页也用这条规则的话，
+   回来后会空出一条 240px 的竖向空白，看着像目录没消失。 */
+@media (min-width: 1500px) {
+  .mainDoc {
+    padding: 24px 60px 24px 240px;
+  }
+}
+
+@media (min-width: 1700px) {
+  .mainDoc {
+    padding: 24px 240px;
+  }
+}
+
+/* ================ 暗黑模式专属样式（壁纸透出） =================== */
+
+/* 外层容器背景去掉 → 让 WallpaperHost（z-index:0）的壁纸可见 */
+:global(.dark-mode) .container {
+  background-color: transparent;
+  color: var(--dm-text-primary, #e5e7eb);
+}
+
+/* main 区域背景透明，直接露出壁纸 */
+:global(.dark-mode) .main {
+  background-color: transparent;
+}
+
+/* ================ 浅色壁纸（柔和护眼）透出 =================== */
+
+/* 浅色壁纸：容器背景透明，让底层 WallpaperHost（z-index:0）的装饰渐变透出 */
+:global(.light-wallpaper) .container {
+  background-color: transparent;
+}
+
+/* ================ antd 弹出层暗黑适配 =================== */
+
+/* Dropdown 下拉菜单 */
+:global(.dark-mode) :global(.ant-dropdown-menu) {
+  background-color: var(--dm-bg-base, #121721);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+
+:global(.dark-mode) :global(.ant-dropdown-menu-item) {
+  color: var(--dm-text-primary, #e5e7eb);
+}
+
+:global(.dark-mode) :global(.ant-dropdown-menu-item:hover) {
+  background-color: var(--dm-bg-hover, #1e2532);
+}
+
+:global(.dark-mode) :global(.ant-dropdown-menu-item-disabled) {
+  color: var(--dm-text-disabled, #4b5563);
+}
+
+/* Popover 气泡（antd v6：背景在 .ant-popover-container 上，旧版 .ant-popover-inner 已不存在，一并兑底） */
+:global(.dark-mode) :global(.ant-popover-container),
+:global(.dark-mode) :global(.ant-popover-inner) {
+  background-color: var(--dm-bg-base, #121721);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+
+:global(.dark-mode) :global(.ant-popover-arrow::before) {
+  background-color: var(--dm-bg-base, #121721);
+}
+
+/* Popover 内文字跟随暗色（默认色由 antd cssinjs 控制，需显式盖掉） */
+:global(.dark-mode) :global(.ant-popover-container) {
+  color: var(--dm-text-primary, #e5e7eb);
+}

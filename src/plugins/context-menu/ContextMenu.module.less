@@ -1,0 +1,226 @@
+﻿// ContextMenu 组件样式
+
+.overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 999;
+}
+
+.menu {
+  position: fixed;
+  background-color: @bg-base;
+  border: 1px solid @border-color-light;
+  border-radius: @radius-md;
+  box-shadow: @shadow-md;
+  padding: 0;
+  z-index: 1001;
+  min-width: 180px;
+  // 菜单过高时 adjustPosition 会设 maxHeight + overflowY:auto；
+  // contain 让滚动到边界后不把滚动"链接"给下面的页面（含触摸板惯性滚动），
+  // 与 ContextMenu 里的 wheel 拦截互为双保险。
+  overscroll-behavior: contain;
+
+  // 块类型区 SVG 图标强制 18×18，跟旁边的字符按钮（H1-H9）视觉一致；
+  // 与 FloatBar 的 .toolButton > svg 是同一套处理。
+  button > svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.toolbar {
+  padding: @spacing-xs;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.divider {
+  height: 1px;
+  background-color: @border-color-light;
+}
+
+.btnPrimary {
+  width: 36px;
+  height: 32px;
+  border: none;
+  background: @color-primary;
+  color: #fff;
+  cursor: var(--cursor-pointer);
+  text-align: center;
+  font-size: @font-size-sm;
+  font-weight: bold;
+  border-radius: @radius-sm;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &:hover {
+    background: #40a9ff;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+    background: @text-tertiary;
+
+    &:hover {
+      background: @text-tertiary;
+    }
+  }
+}
+
+.btnTool {
+  width: 36px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  cursor: var(--cursor-pointer);
+  text-align: center;
+  font-size: @font-size-md;
+  color: @text-primary;
+  border-radius: @radius-sm;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &:hover {
+    background-color: @bg-hover;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+    color: @text-tertiary;
+
+    &:hover {
+      background-color: transparent;
+    }
+  }
+}
+
+.btnToolBold {
+  composes: btnTool;
+  font-size: @font-size-sm;
+  font-weight: bold;
+}
+
+.btnToolMono {
+  composes: btnTool;
+  font-size: @font-size-sm;
+  font-family: monospace;
+}
+
+.btnAction {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: @spacing-sm @spacing-md;
+  border: none;
+  background: transparent;
+  cursor: var(--cursor-pointer);
+  text-align: left;
+  font-size: @font-size-base;
+  color: @text-primary;
+  border-radius: 0;
+  gap: @spacing-sm;
+
+  &:hover {
+    background-color: @bg-hover;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+    color: @text-tertiary;
+
+    &:hover {
+      background-color: transparent;
+    }
+  }
+}
+
+// 图标列：固定宽 + 居中。
+// 菜单图标是不同字形（☰ / Aa / emoji / ＋），宽度天然不同——不给固定宽度的话，
+// 每行图标中心会抖 ±2px、右侧文字起点最多差 9px（用户反馈"没对齐"）。
+// 固定成 20px 的居中列后，图标中心与标签起点在每一行都严格一致。
+.actionIcon {
+  flex: 0 0 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: @font-size-md;
+  line-height: 1;
+}
+
+.actionArrow {
+  margin-left: auto;
+  font-size: @font-size-sm;
+  color: @text-tertiary;
+}
+
+// 开关型菜单项（如「段落自动缩进」）：右侧小开关替代箭头
+.actionSwitch {
+  margin-left: auto;
+  position: relative;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 16px;
+  border-radius: 8px;
+  background: @border-color;
+  transition: background-color 0.15s ease;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    transition: transform 0.15s ease;
+  }
+}
+
+.actionSwitchOn {
+  background: @color-primary;
+
+  &::after {
+    transform: translateX(12px);
+  }
+}
+
+// 激活的 action 按钮（如字体面板展开时）
+.btnActionActive {
+  background-color: @bg-hover;
+  color: @color-primary;
+}
+
+// 字体悬浮二级菜单：fixed 定位浮在按钮右侧，不撑高主菜单
+.fontFlyout {
+  position: fixed;
+  z-index: 1002;
+  background-color: @bg-base;
+  border: 1px solid @border-color-light;
+  border-radius: @radius-md;
+  box-shadow: @shadow-md;
+  padding: @spacing-xs;
+}
+
+// 对齐 / 缩进子面板
+.alignFlyout {
+  padding: @spacing-xs;
+}
+
+// 颜色子面板（内嵌 ColorPickerPanel，面板自身已 reset 外观，这里只给外边距）
+.colorFlyout {
+  padding: @spacing-xs;
+}
+
+// 注：对齐 / 缩进面板的样式已随组件抽到
+// components/AlignIndentPanel/AlignIndentPanel.module.less（FloatBar 也复用同一份）
