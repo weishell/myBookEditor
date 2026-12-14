@@ -54,14 +54,36 @@ export const useTableMenu = ({
 
   const handleContextMenu = useCallback(
     (e: React.MouseEvent) => {
+      // 右键目标必须真的落在 <td>/<th> 上：wrapper 是横向滚动容器、比 <table> 宽，
+      // 表格右侧/下方的大片空白同样属于 wrapper，事件也会冒泡到这里。
+      // DOM 目标判定零延迟、不依赖行列测量结果，是「是否在表格内」的第一道硬门槛。
+      const target = e.target as Element | null;
+      if (!target?.closest?.('td, th')) {
+        setMenuVisible(false);
+        setMenuCell(null);
+        setCellRange(null);
+        setSelectedRow(null);
+        setSelectedCol(null);
+        return;
+      }
+      const cell = getCellFromPoint(e.clientX, e.clientY);
+      // 几何命中兜底：极少数情况下测量尚未就绪，单元格内也拿不到行列，
+      // 此时仍按「表内右键」处理，只是没有精确的 menuCell。
+      if (!cell) {
+        setMenuVisible(false);
+        setMenuCell(null);
+        setCellRange(null);
+        setSelectedRow(null);
+        setSelectedCol(null);
+        return;
+      }
       e.preventDefault();
       e.stopPropagation();
-      const cell = getCellFromPoint(e.clientX, e.clientY);
       setMenuCell(cell);
       setMenuPosition({ x: e.clientX, y: e.clientY });
       setMenuVisible(true);
     },
-    [getCellFromPoint],
+    [getCellFromPoint, setCellRange, setSelectedRow, setSelectedCol],
   );
 
   const handleCloseMenu = useCallback(() => {

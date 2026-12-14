@@ -93,7 +93,7 @@ export function Outline() {
         )}
         {/* 展开的目录面板 */}
         {isCollapsed && hasHeadings && (
-          <div className={`${styles.panel} ${styles.panelMobile}`}>
+          <div className={`${styles.panel} ${styles.panelMobile}`} data-outline-area>
             <div className={styles.mobileHeader}>
               <span>{docTitle || '目录'}</span>
               <button
@@ -134,7 +134,7 @@ export function Outline() {
   if (!hasHeadings) return null;
 
   return (
-    <aside className={styles.sidebar}>
+    <aside className={styles.sidebar} data-outline-area>
       <div className={styles.sidebarHeader}>{docTitle || '目录'}</div>
       <OutlineList headings={headings} activeId={activeId} onSelect={scrollToHeading} />
     </aside>

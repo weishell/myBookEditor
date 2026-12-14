@@ -187,6 +187,13 @@ export const useTableGeometry = ({
       const rd = rowDotsRef.current;
       const cd = colDotsRef.current;
 
+      // wrapper 是横向滚动容器、通常比 <table> 宽，表格右下侧有大片空白。
+      // 先做严格越界判定：点在表格右边缘之外 / 下边缘之外，一律不算命中单元格，
+      // 否则下面「贴边兜底」的 clamp 会把空白处误判成最后一行/最后一列
+      // ——表现就是「点表格右侧空白仍弹表格右键菜单、选区不消失」。
+      if (cd.length >= 2 && cx > cd[cd.length - 1].left) return null;
+      if (rd.length >= 2 && cy > rd[rd.length - 1].top) return null;
+
       let row = -1;
       for (let i = 0; i < rd.length - 1; i++) {
         if (cy >= rd[i].top && cy < rd[i + 1].top) {

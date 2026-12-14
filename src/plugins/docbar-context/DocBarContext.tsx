@@ -94,6 +94,19 @@ export const DocBarProvider = ({ children }: { children: ReactNode }) => {
         return;
       }
 
+      // 指针进入左侧目录：立即收起 DocBar（含它展开的块菜单），
+      // 不再等 300ms。否则从 DocBar 移到目录时，目录会被工具条短暂挡住，
+      // 表现为「要先等一下才能滚动目录」。
+      if (target.closest('[data-outline-area]')) {
+        hoveredElementRef.current = null;
+        if (frameRef.current) {
+          cancelAnimationFrame(frameRef.current);
+          frameRef.current = null;
+        }
+        setActiveElement((current) => (current ? null : current));
+        return;
+      }
+
       const hovered = target.closest('[data-plugin-id]') as HTMLElement | null;
 
       // 提示块内部的子块不单独展示 DocBar：统一归属到所在提示块
@@ -137,8 +150,23 @@ export const DocBarProvider = ({ children }: { children: ReactNode }) => {
 
     document.addEventListener('mousemove', handleMouseMove);
 
+    // 滚轮落在 DocBar 上时立刻收起它。
+    // DocBar 悬浮在正文左侧，会与左侧目录的右边缘重叠；用户想滚目录时，
+    // 第一下滚轮往往落在 DocBar 上。这里不拦默认行为，只是立即释放 DocBar，
+    // 后续滚轮就能落到下面的目录上，不需要再等 300ms 的隐藏延迟。
+    const handleWheel = (e: WheelEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest?.('[data-docbar-area]')) {
+        hoveredElementRef.current = null;
+        if (timerRef.current) clearTimeout(timerRef.current);
+        setActiveElement((current) => (current ? null : current));
+      }
+    };
+    document.addEventListener('wheel', handleWheel, { capture: true, passive: true });
+
     return () => {
       document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('wheel', handleWheel, { capture: true } as EventListenerOptions);
       if (timerRef.current) {
         clearTimeout(timerRef.current);
       }

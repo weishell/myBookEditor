@@ -397,13 +397,47 @@ export const useTableSelection = ({
     }
   }, [editor.selection, element, editor, isCursorInTable]);
 
-  // 点击表格外部时取消行列选中
+  // 点击「表格之外」时取消行列选中与跨格选区。
+  // 关键：wrapper 通常比 <table> 宽（横向滚动容器占满整行），
+  // 所以「点表格右侧空白」仍然落在 wrapper 内 —— 不能只用 wrapper.contains 判断，
+  // 否则会出现「点表格右边，选区一直不消失」。
+  // 判定改成：只要不是点在 <table> 本体、也不是点在表格工具条/行列手柄等交互控件上，就清。
+  // 右键菜单是 portal 到 body 的，单独放行：点「合并/上色」不能先把自己的目标范围清掉。
   useEffect(() => {
+    const INTERACTIVE = [
+      '[data-table-menu]',
+      '[class*="colHeader"]',
+      '[class*="rowHeader"]',
+      '[class*="selectionToolbar"]',
+      '[class*="toolbarBtn"]',
+      '[class*="indicatorLine"]',
+      '[class*="resizeHandle"]',
+      '[class*="Highlight"]',
+      '[class*="contextMenu"]',
+      '[class*="hScroll"]',
+    ].join(',');
+
     const handler = (e: MouseEvent) => {
-      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
-        setSelectedRow(null);
-        setSelectedCol(null);
+      // 左键与右键都要清：右键点表格外（尤其表格右侧空白）时也应该收起选区，
+      // 不能只认左键，否则右键空白后高亮会一直挂着。
+      if (e.button !== 0 && e.button !== 2) return;
+      const target = e.target as Element | null;
+      if (!target) return;
+      if (target.closest('[data-table-menu]')) return;
+
+      const wrapper = wrapperRef.current;
+      if (wrapper && wrapper.contains(target)) {
+        // 点在表格本体（含单元格、表头）→ 交给单元格逻辑，不清
+        if (target.closest('table')) return;
+        // 点在工具条 / 行列手柄 / 拖拽指示线等交互控件 → 不清
+        if (target.closest(INTERACTIVE)) return;
       }
+
+      setSelectedRow(null);
+      setSelectedCol(null);
+      setCellRange(null);
+      setHoveredRow(null);
+      setHoveredCol(null);
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
