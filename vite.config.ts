@@ -115,11 +115,7 @@ export default defineConfig(({ command }) => ({
             return 'prism-vendor';
           }
 
-          if (
-            /node_modules\/(i18next|react-i18next|i18next-browser-languagedetector)\//.test(
-              normalizedId,
-            )
-          ) {
+          if (/node_modules\/(i18next|react-i18next)\//.test(normalizedId)) {
             return 'i18n-vendor';
           }
 
