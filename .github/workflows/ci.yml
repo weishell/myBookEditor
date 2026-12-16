@@ -1,0 +1,44 @@
+# CI：只做「本地能跑通的事」，不部署。
+# 顺序从快到慢：lint → 类型检查 → 单测 → 构建，任一步失败即中断。
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# 同一分支的旧任务自动取消，避免排队浪费
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # 版本以 package.json 的 packageManager 字段为准（pnpm 11.17.0）
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 代码规范
+        run: pnpm lint
+
+      - name: 类型检查
+        run: pnpm exec tsc -b
+
+      - name: 单元测试
+        run: pnpm test
+
+      - name: 生产构建
+        run: pnpm build

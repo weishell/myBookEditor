@@ -398,4 +398,23 @@ export default {
     newEvent: 'Neuer Termin',
     eventRangeTitle: '{{title}} ({{range}})',
   },
+  // Tooltips der schwebenden Werkzeugleiste (FloatBar)
+  floatBar: {
+    blockType: 'Textstil',
+    align: 'Ausrichtung und Einzug',
+    bold: 'Fett',
+    italic: 'Kursiv',
+    underline: 'Unterstrichen',
+    strikethrough: 'Durchgestrichen',
+    color: 'Text- und Hintergrundfarbe',
+    font: 'Schriftart',
+    artText: 'Kunsttext',
+    inlineCode: 'Inline-Code',
+    quote: 'Zitat',
+    codeBlock: 'Codeblock',
+    formula: 'Formel',
+    table: 'Tabelle',
+    link: 'Link einfügen',
+    comment: 'Kommentar hinzufügen',
+  },
 } as const;

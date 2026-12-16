@@ -395,4 +395,23 @@ export default {
     newEvent: '新行程',
     eventRangeTitle: '{{title}}（{{range}}）',
   },
+  // 浮動工具列（FloatBar）按鈕的懸浮提示
+  floatBar: {
+    blockType: '文字樣式',
+    align: '對齊與縮排',
+    bold: '粗體',
+    italic: '斜體',
+    underline: '底線',
+    strikethrough: '刪除線',
+    color: '字型顏色與背景',
+    font: '字型',
+    artText: '藝術字',
+    inlineCode: '行內程式碼',
+    quote: '引用',
+    codeBlock: '程式碼區塊',
+    formula: '公式',
+    table: '表格',
+    link: '插入連結',
+    comment: '新增評論',
+  },
 } as const;

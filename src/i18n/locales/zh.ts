@@ -415,4 +415,23 @@ export default {
     newEvent: '新日程',
     eventRangeTitle: '{{title}}（{{range}}）',
   },
+  // 浮动工具条（FloatBar）按钮的悬浮提示
+  floatBar: {
+    blockType: '文本样式',
+    align: '对齐与缩进',
+    bold: '加粗',
+    italic: '斜体',
+    underline: '下划线',
+    strikethrough: '删除线',
+    color: '字体颜色与背景',
+    font: '字体',
+    artText: '艺术字',
+    inlineCode: '行内代码',
+    quote: '引用',
+    codeBlock: '代码块',
+    formula: '公式',
+    table: '表格',
+    link: '插入链接',
+    comment: '添加评论',
+  },
 } as const;

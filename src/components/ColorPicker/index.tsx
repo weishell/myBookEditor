@@ -179,6 +179,7 @@ export default function ColorPicker({
   onTextColorChange,
   onBackgroundColorChange,
 }: ColorPickerProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
 
   // 选完颜色即收起面板（沿用原交互）
@@ -193,18 +194,26 @@ export default function ColorPicker({
 
   return (
     <div className={styles.picker}>
-      <button
-        className={styles.trigger}
-        // 展开面板不能让编辑器失焦，否则原选区丢失、颜色无处可写
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={(e) => {
-          e.stopPropagation();
-          setOpen(!open);
-        }}
+      {/* FloatBar 里的取色入口：悬浮给一次说明，避免只有一个 "A▾" 看不出用途 */}
+      <Tooltip
+        title={t('floatBar.color')}
+        placement="top"
+        mouseLeaveDelay={0}
+        zIndex={Z_INDEX_HIGHEST}
       >
-        <span className={styles.triggerIcon}>A</span>
-        <span className={styles.arrow}>▼</span>
-      </button>
+        <button
+          className={styles.trigger}
+          // 展开面板不能让编辑器失焦，否则原选区丢失、颜色无处可写
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={(e) => {
+            e.stopPropagation();
+            setOpen(!open);
+          }}
+        >
+          <span className={styles.triggerIcon}>A</span>
+          <span className={styles.arrow}>▼</span>
+        </button>
+      </Tooltip>
 
       {open && (
         <ColorPickerPanel

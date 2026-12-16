@@ -397,4 +397,23 @@ export default {
     newEvent: '새 일정',
     eventRangeTitle: '{{title}}({{range}})',
   },
+  // 플로팅 도구 모음(FloatBar) 버튼의 호버 안내
+  floatBar: {
+    blockType: '텍스트 스타일',
+    align: '정렬 및 들여쓰기',
+    bold: '굵게',
+    italic: '기울임',
+    underline: '밑줄',
+    strikethrough: '취소선',
+    color: '글자색 및 배경색',
+    font: '글꼴',
+    artText: '아트 텍스트',
+    inlineCode: '인라인 코드',
+    quote: '인용',
+    codeBlock: '코드 블록',
+    formula: '수식',
+    table: '표',
+    link: '링크 삽입',
+    comment: '댓글 추가',
+  },
 } as const;

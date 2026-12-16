@@ -397,4 +397,23 @@ export default {
     newEvent: '新しい予定',
     eventRangeTitle: '{{title}}（{{range}}）',
   },
+  // フローティングツールバー（FloatBar）のホバーヒント
+  floatBar: {
+    blockType: 'テキストスタイル',
+    align: '配置とインデント',
+    bold: '太字',
+    italic: '斜体',
+    underline: '下線',
+    strikethrough: '取り消し線',
+    color: '文字色と背景色',
+    font: 'フォント',
+    artText: 'アート文字',
+    inlineCode: 'インラインコード',
+    quote: '引用',
+    codeBlock: 'コードブロック',
+    formula: '数式',
+    table: '表',
+    link: 'リンクを挿入',
+    comment: 'コメントを追加',
+  },
 } as const;

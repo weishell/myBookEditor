@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSlate } from 'slate-react';
 import { useTranslation } from 'react-i18next';
+import { Tooltip } from 'antd';
 import { Element } from 'slate';
 import { useInlineComments } from '@/plugins/inline-comment';
 import { headingBlockLabel } from '@/utils/block-label';
@@ -24,7 +25,7 @@ import {
   setBackgroundColor,
   setFontFamily,
 } from '@/plugins';
-import { BlockElementType } from '@/enums';
+import { BlockElementType, Z_INDEX_HIGHEST } from '@/enums';
 import ColorPicker from '@/components/ColorPicker';
 import AlignIndentPanel, { AlignIcon } from '@/components/AlignIndentPanel';
 import {
@@ -265,6 +266,7 @@ const BlockTypeDropdown = ({ activeBlockKey, onConvert }: BlockTypeDropdownProps
 
 export default function FloatBar() {
   const editor = useSlate();
+  const { t } = useTranslation();
   const { createFromSelection } = useInlineComments();
   const [visible, setVisible] = useState(false);
   const [position, setPosition] = useState({ x: 0, y: 0 });
@@ -443,6 +445,7 @@ export default function FloatBar() {
     className,
     disabled,
     active,
+    tip,
   }: {
     icon: React.ReactNode;
     label?: string;
@@ -451,26 +454,40 @@ export default function FloatBar() {
     className?: string;
     disabled?: boolean;
     active?: boolean;
-  }) => (
-    <button
-      // 关键：按下时不让按钮拿走焦点。
-      // 否则 contenteditable 失焦 → Chrome 折叠 DOM 选区（有概率变成整段/整块选中），
-      // 我们随后读到的是"错的"选区，格式操作位置就漂了。
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={(e) => {
-        e.stopPropagation();
-        if (!disabled) onClick();
-      }}
-      className={`${styles.toolButton} ${className || ''} ${disabled ? styles.disabled : ''} ${
-        active ? styles.toolButtonActive : ''
-      }`}
-      disabled={disabled}
-    >
-      {icon}
-      {label && <span className={styles.toolButtonLabel}>{label}</span>}
-      {hasDropdown && <span className={styles.dropdownArrow}>▼</span>}
-    </button>
-  );
+    /** 悬浮提示文案（未传则不挂 Tooltip） */
+    tip?: string;
+  }) => {
+    const button = (
+      <button
+        // 关键：按下时不让按钮拿走焦点。
+        // 否则 contenteditable 失焦 → Chrome 折叠 DOM 选区（有概率变成整段/整块选中），
+        // 我们随后读到的是"错的"选区，格式操作位置就漂了。
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (!disabled) onClick();
+        }}
+        className={`${styles.toolButton} ${className || ''} ${disabled ? styles.disabled : ''} ${
+          active ? styles.toolButtonActive : ''
+        }`}
+        disabled={disabled}
+      >
+        {icon}
+        {label && <span className={styles.toolButtonLabel}>{label}</span>}
+        {hasDropdown && <span className={styles.dropdownArrow}>▼</span>}
+      </button>
+    );
+
+    if (!tip) return button;
+
+    // 工具条 z-index 是 10000，默认 1070 的 Tooltip 会被压到浮层下面，
+    // 所以和其他浮层内的 Tooltip 一样取最高档位。
+    return (
+      <Tooltip title={tip} placement="top" mouseLeaveDelay={0} zIndex={Z_INDEX_HIGHEST}>
+        {button}
+      </Tooltip>
+    );
+  };
 
   return (
     <div className="float-bar">
@@ -487,6 +504,7 @@ export default function FloatBar() {
             // 主工具栏的"块类型"按钮：跟随当前选区所在块动态变化（H5 → H5 图、
             // 有序列表 → OlListIcon，等等），无选区时 fallback 到 'T' 文本。
             icon={blockTypeIcon(activeBlockKey) ?? 'T'}
+            tip={t('floatBar.blockType')}
             onClick={() => setActiveMenu(activeMenu === 'block' ? null : 'block')}
             hasDropdown
           />
@@ -507,6 +525,7 @@ export default function FloatBar() {
           <ToolButton
             // 图标跟随当前对齐方式（左/中/右），一眼能看出当前状态
             icon={<AlignIcon align={currentAlign ?? 'left'} size={18} />}
+            tip={t('floatBar.align')}
             onClick={() => setActiveMenu(activeMenu === 'align' ? null : 'align')}
             hasDropdown
           />
@@ -527,22 +546,26 @@ export default function FloatBar() {
         <div className={styles.divider} />
         <ToolButton
           icon={<span className={styles.iconBold}>B</span>}
+          tip={t('floatBar.bold')}
           active={!!activeMarks[MarkTypes.BOLD]}
           onClick={() => handleFormatClick(MarkTypes.BOLD, true)}
         />
         <ToolButton
           icon={<span className={styles.iconItalic}>I</span>}
+          tip={t('floatBar.italic')}
           active={!!activeMarks[MarkTypes.ITALIC]}
           onClick={() => handleFormatClick(MarkTypes.ITALIC, true)}
         />
         <ToolButton
           icon={<span className={styles.iconUnderline}>U</span>}
+          tip={t('floatBar.underline')}
           active={!!activeMarks[MarkTypes.UNDERLINE]}
           onClick={() => handleFormatClick(MarkTypes.UNDERLINE, true)}
         />
         <ToolButton
           // 删除线：字母 S 本身带一条横线，与 B/I/U 的字符按钮保持同一套视觉
           icon={<span className={styles.iconStrike}>S</span>}
+          tip={t('floatBar.strikethrough')}
           active={!!activeMarks[MarkTypes.STRIKETHROUGH]}
           onClick={() => handleFormatClick(MarkTypes.STRIKETHROUGH, true)}
         />
@@ -560,6 +583,7 @@ export default function FloatBar() {
           <ToolButton
             icon="Aa"
             label=""
+            tip={t('floatBar.font')}
             onClick={() => setActiveMenu(activeMenu === 'font' ? null : 'font')}
             hasDropdown
           />
@@ -578,6 +602,7 @@ export default function FloatBar() {
         <div className={styles.wrapper}>
           <ToolButton
             icon={<SparklesIcon size={16} />}
+            tip={t('floatBar.artText')}
             onClick={() => setActiveMenu(activeMenu === 'art' ? null : 'art')}
             hasDropdown
           />
@@ -591,19 +616,23 @@ export default function FloatBar() {
         <div className={styles.divider} />
         <ToolButton
           icon={<InlineCodeIcon size={16} />}
+          tip={t('floatBar.inlineCode')}
           active={!!activeMarks[MarkTypes.CODE]}
           onClick={() => handleFormatClick(MarkTypes.CODE, true)}
         />
         <ToolButton
           icon={<QuoteIcon size={16} />}
+          tip={t('floatBar.quote')}
           onClick={() => handleFormatClick(BlockElementType.BLOCKQUOTE, false)}
         />
         <ToolButton
           icon={<CodeBlockIcon size={16} />}
+          tip={t('floatBar.codeBlock')}
           onClick={() => handleFormatClick(BlockElementType.CODE_BLOCK, false)}
         />
         <ToolButton
           icon={<SigmaIcon size={16} />}
+          tip={t('floatBar.formula')}
           onClick={() => {
             setActiveMenu(null);
             setFormulaOpen(true);
@@ -612,6 +641,7 @@ export default function FloatBar() {
         <div className={styles.divider} />
         <ToolButton
           icon={<TableIcon size={16} />}
+          tip={t('floatBar.table')}
           onClick={() => {
             insertTable(editor, 3, 3);
             setVisible(false);
@@ -619,6 +649,7 @@ export default function FloatBar() {
         />
         <ToolButton
           icon={<LinkIcon size={16} />}
+          tip={t('floatBar.link')}
           onClick={() => {
             setActiveMenu(null);
             setLinkOpen(true);
@@ -626,6 +657,7 @@ export default function FloatBar() {
         />
         <ToolButton
           icon={<CommentIcon size={16} />}
+          tip={t('floatBar.comment')}
           onClick={() => {
             const ok = createFromSelection();
             if (ok) setVisible(false);

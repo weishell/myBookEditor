@@ -400,4 +400,23 @@ export default {
     newEvent: 'Nouvel événement',
     eventRangeTitle: '{{title}} ({{range}})',
   },
+  // Infobulles des boutons de la barre d'outils flottante (FloatBar)
+  floatBar: {
+    blockType: 'Style de texte',
+    align: 'Alignement et retrait',
+    bold: 'Gras',
+    italic: 'Italique',
+    underline: 'Souligné',
+    strikethrough: 'Barré',
+    color: 'Couleur du texte et surlignage',
+    font: 'Police',
+    artText: 'Texte stylisé',
+    inlineCode: 'Code en ligne',
+    quote: 'Citation',
+    codeBlock: 'Bloc de code',
+    formula: 'Formule',
+    table: 'Tableau',
+    link: 'Insérer un lien',
+    comment: 'Ajouter un commentaire',
+  },
 } as const;

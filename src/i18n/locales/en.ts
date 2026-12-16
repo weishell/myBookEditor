@@ -467,4 +467,23 @@ export default {
     newEvent: 'New event',
     eventRangeTitle: '{{title}} ({{range}})',
   },
+  // Tooltips for the floating toolbar (FloatBar)
+  floatBar: {
+    blockType: 'Text style',
+    align: 'Align & indent',
+    bold: 'Bold',
+    italic: 'Italic',
+    underline: 'Underline',
+    strikethrough: 'Strikethrough',
+    color: 'Text & highlight color',
+    font: 'Font',
+    artText: 'Art text',
+    inlineCode: 'Inline code',
+    quote: 'Quote',
+    codeBlock: 'Code block',
+    formula: 'Formula',
+    table: 'Table',
+    link: 'Insert link',
+    comment: 'Add comment',
+  },
 } as const;
