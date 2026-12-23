@@ -124,6 +124,39 @@ interface BlockTypeDropdownProps {
   onConvert: (key: BlockType) => void;
 }
 
+interface BlockTypeItemProps {
+  Icon: React.ComponentType<{ color?: string; size?: number }>;
+  label: string;
+  active: boolean;
+  onSelect: () => void;
+}
+
+/**
+ * 块类型下拉里的一行。
+ * 和 ToolButton 同理，必须放在模块作用域：定义在 BlockTypeDropdown 内部的话，
+ * 下拉每次重渲染都会产生新的组件类型，整列按钮（含二级子菜单）被卸载重建。
+ */
+function BlockTypeItem({ Icon, label, active, onSelect }: BlockTypeItemProps) {
+  return (
+    <button
+      className={`${styles.menuItem} ${active ? styles.menuItemActive : ''}`}
+      // 按下不抢焦点：否则 contenteditable 失焦 → 浏览器折叠 DOM 选区，
+      // 后续所有格式操作都拿不到原来的选中范围
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={(e) => {
+        e.stopPropagation();
+        onSelect();
+      }}
+    >
+      <span className={styles.menuItemIcon}>
+        <Icon size={16} />
+      </span>
+      <span className={styles.menuItemLabel}>{label}</span>
+      {active && <span className={styles.menuItemCheck}>✓</span>}
+    </button>
+  );
+}
+
 const BlockTypeDropdown = ({ activeBlockKey, onConvert }: BlockTypeDropdownProps) => {
   const { t } = useTranslation();
   const [submenu, setSubmenu] = useState<'more' | null>(null);
@@ -131,35 +164,11 @@ const BlockTypeDropdown = ({ activeBlockKey, onConvert }: BlockTypeDropdownProps
   const closeSubmenu = () => setSubmenu(null);
   const openSubmenu = () => setSubmenu('more');
 
-  const Item = ({
-    Icon,
-    label,
-    target,
-  }: {
-    Icon: React.ComponentType<{ color?: string; size?: number }>;
-    label: string;
-    target: BlockType;
-  }) => {
-    const active = activeBlockKey === target;
-    return (
-      <button
-        className={`${styles.menuItem} ${active ? styles.menuItemActive : ''}`}
-        // 按下不抢焦点：否则 contenteditable 失焦 → 浏览器折叠 DOM 选区，
-        // 后续所有格式操作都拿不到原来的选中范围
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={(e) => {
-          e.stopPropagation();
-          onConvert(target);
-        }}
-      >
-        <span className={styles.menuItemIcon}>
-          <Icon size={16} />
-        </span>
-        <span className={styles.menuItemLabel}>{label}</span>
-        {active && <span className={styles.menuItemCheck}>✓</span>}
-      </button>
-    );
-  };
+  // 15 行共用同一组 props 推导，避免每行重复写 active 判断和回调
+  const itemProps = (target: BlockType) => ({
+    active: activeBlockKey === target,
+    onSelect: () => onConvert(target),
+  });
 
   // "其他标题"父项本身不可点（不能等同于某个具体级别），只承载子菜单
   const moreActive =
@@ -172,14 +181,26 @@ const BlockTypeDropdown = ({ activeBlockKey, onConvert }: BlockTypeDropdownProps
 
   return (
     <div className={`${styles.dropdown} ${styles.dropdownBlock}`}>
-      <Item
+      <BlockTypeItem
         Icon={blockTypeIconComponent('paragraph')!}
         label={t('blockPicker.paragraph')}
-        target="paragraph"
+        {...itemProps('paragraph')}
       />
-      <Item Icon={blockTypeIconComponent('h1')!} label={headingBlockLabel(t, 1)} target="h1" />
-      <Item Icon={blockTypeIconComponent('h2')!} label={headingBlockLabel(t, 2)} target="h2" />
-      <Item Icon={blockTypeIconComponent('h3')!} label={headingBlockLabel(t, 3)} target="h3" />
+      <BlockTypeItem
+        Icon={blockTypeIconComponent('h1')!}
+        label={headingBlockLabel(t, 1)}
+        {...itemProps('h1')}
+      />
+      <BlockTypeItem
+        Icon={blockTypeIconComponent('h2')!}
+        label={headingBlockLabel(t, 2)}
+        {...itemProps('h2')}
+      />
+      <BlockTypeItem
+        Icon={blockTypeIconComponent('h3')!}
+        label={headingBlockLabel(t, 3)}
+        {...itemProps('h3')}
+      />
 
       <div
         className={`${styles.menuItemWithSub} ${submenu === 'more' ? styles.open : ''}`}
@@ -197,72 +218,148 @@ const BlockTypeDropdown = ({ activeBlockKey, onConvert }: BlockTypeDropdownProps
         </div>
         {submenu === 'more' && (
           <div className={styles.submenu}>
-            <Item
+            <BlockTypeItem
               Icon={blockTypeIconComponent('h4')!}
               label={headingBlockLabel(t, 4)}
-              target="h4"
+              {...itemProps('h4')}
             />
-            <Item
+            <BlockTypeItem
               Icon={blockTypeIconComponent('h5')!}
               label={headingBlockLabel(t, 5)}
-              target="h5"
+              {...itemProps('h5')}
             />
-            <Item
+            <BlockTypeItem
               Icon={blockTypeIconComponent('h6')!}
               label={headingBlockLabel(t, 6)}
-              target="h6"
+              {...itemProps('h6')}
             />
-            <Item
+            <BlockTypeItem
               Icon={blockTypeIconComponent('h7')!}
               label={headingBlockLabel(t, 7)}
-              target="h7"
+              {...itemProps('h7')}
             />
-            <Item
+            <BlockTypeItem
               Icon={blockTypeIconComponent('h8')!}
               label={headingBlockLabel(t, 8)}
-              target="h8"
+              {...itemProps('h8')}
             />
-            <Item
+            <BlockTypeItem
               Icon={blockTypeIconComponent('h9')!}
               label={headingBlockLabel(t, 9)}
-              target="h9"
+              {...itemProps('h9')}
             />
           </div>
         )}
       </div>
 
       <div className={styles.dividerHorizontal} />
-      <Item
+      <BlockTypeItem
         Icon={blockTypeIconComponent('numbered')!}
         label={t('blockPicker.numberedList')}
-        target="numbered"
+        {...itemProps('numbered')}
       />
-      <Item
+      <BlockTypeItem
         Icon={blockTypeIconComponent('bulleted')!}
         label={t('blockPicker.bulletedList')}
-        target="bulleted"
+        {...itemProps('bulleted')}
       />
-      <Item Icon={blockTypeIconComponent('todo')!} label={t('blockMenu.todoTitle')} target="todo" />
+      <BlockTypeItem
+        Icon={blockTypeIconComponent('todo')!}
+        label={t('blockMenu.todoTitle')}
+        {...itemProps('todo')}
+      />
 
       <div className={styles.dividerHorizontal} />
-      <Item
+      <BlockTypeItem
         Icon={blockTypeIconComponent('code-block')!}
         label={t('blockPicker.codeBlock')}
-        target="code-block"
+        {...itemProps('code-block')}
       />
-      <Item
+      <BlockTypeItem
         Icon={blockTypeIconComponent('quote')!}
         label={t('blockMenu.quoteTitle')}
-        target="quote"
+        {...itemProps('quote')}
       />
-      <Item
+      <BlockTypeItem
         Icon={blockTypeIconComponent('hint')!}
         label={t('blockPicker.hintBlock')}
-        target="hint"
+        {...itemProps('hint')}
       />
     </div>
   );
 };
+
+/**
+ * 字符格式激活态的浅比较。
+ * 拖动选区时 selectionchange 会连续触发，若每次都用新对象 setState，
+ * FloatBar 会整棵重渲染（16 个按钮 + Tooltip 全部重建）。这里用于判断"真的变了吗"。
+ */
+function marksEqual(prev: Record<string, boolean>, next: Record<string, boolean>): boolean {
+  const prevKeys = Object.keys(prev);
+  if (prevKeys.length !== Object.keys(next).length) return false;
+  return prevKeys.every((key) => prev[key] === next[key]);
+}
+
+interface ToolButtonProps {
+  icon: React.ReactNode;
+  label?: string;
+  onClick: () => void;
+  hasDropdown?: boolean;
+  className?: string;
+  disabled?: boolean;
+  active?: boolean;
+  /** 悬浮提示文案（未传则不挂 Tooltip） */
+  tip?: string;
+}
+
+/**
+ * 工具条按钮。
+ * 必须定义在模块作用域：放在 FloatBar 内部的话，每次重渲染都会产生新的组件类型，
+ * React 会把整排按钮的 DOM 卸载再重建（Tooltip 也随之重挂）。
+ */
+function ToolButton({
+  icon,
+  label,
+  onClick,
+  hasDropdown,
+  className,
+  disabled,
+  active,
+  tip,
+}: ToolButtonProps) {
+  const button = (
+    <button
+      // 关键：按下时不让按钮拿走焦点。
+      // 否则 contenteditable 失焦 → Chrome 折叠 DOM 选区（有概率变成整段/整块选中），
+      // 我们随后读到的是"错的"选区，格式操作位置就漂了。
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (!disabled) onClick();
+      }}
+      className={`${styles.toolButton} ${className || ''} ${disabled ? styles.disabled : ''} ${
+        active ? styles.toolButtonActive : ''
+      }`}
+      disabled={disabled}
+      // 图标按钮没有可读文本，读屏软件只能靠这里命名；与悬浮提示同文案
+      aria-label={tip}
+    >
+      {icon}
+      {label && <span className={styles.toolButtonLabel}>{label}</span>}
+      {hasDropdown && <span className={styles.dropdownArrow}>▼</span>}
+    </button>
+  );
+
+  if (!tip) return button;
+
+  // 工具条 z-index 是 10000，默认 1070 的 Tooltip 会被压到浮层下面，
+  // 所以和其他浮层内的 Tooltip 一样取最高档位。
+  return (
+    <Tooltip title={tip} placement="top" mouseLeaveDelay={0} zIndex={Z_INDEX_HIGHEST}>
+      {button}
+    </Tooltip>
+  );
+}
 
 export default function FloatBar() {
   const editor = useSlate();
@@ -316,8 +413,12 @@ export default function FloatBar() {
   }, []);
 
   const refreshActive = useCallback(() => {
-    setActiveBlockKey(getActiveBlockType(editor));
-    setActiveMarks(readActiveMarks(editor));
+    const nextBlockKey = getActiveBlockType(editor);
+    const nextMarks = readActiveMarks(editor);
+    // 用函数式更新 + 等值短路：拖动选区时 selectionchange 会连续触发，
+    // 状态没变就返回原引用，React 直接跳过这次渲染。
+    setActiveBlockKey((prev) => (prev === nextBlockKey ? prev : nextBlockKey));
+    setActiveMarks((prev) => (marksEqual(prev, nextMarks) ? prev : nextMarks));
   }, [editor]);
 
   useEffect(() => {
@@ -435,58 +536,6 @@ export default function FloatBar() {
   const handleIndentChange = (delta: number) => {
     // indentSelection：选区缩进（±1）。列表项会连带其更深的子项整支平移，并重排序号。
     indentSelection(editor, delta > 0 ? 1 : -1);
-  };
-
-  const ToolButton = ({
-    icon,
-    label,
-    onClick,
-    hasDropdown,
-    className,
-    disabled,
-    active,
-    tip,
-  }: {
-    icon: React.ReactNode;
-    label?: string;
-    onClick: () => void;
-    hasDropdown?: boolean;
-    className?: string;
-    disabled?: boolean;
-    active?: boolean;
-    /** 悬浮提示文案（未传则不挂 Tooltip） */
-    tip?: string;
-  }) => {
-    const button = (
-      <button
-        // 关键：按下时不让按钮拿走焦点。
-        // 否则 contenteditable 失焦 → Chrome 折叠 DOM 选区（有概率变成整段/整块选中），
-        // 我们随后读到的是"错的"选区，格式操作位置就漂了。
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (!disabled) onClick();
-        }}
-        className={`${styles.toolButton} ${className || ''} ${disabled ? styles.disabled : ''} ${
-          active ? styles.toolButtonActive : ''
-        }`}
-        disabled={disabled}
-      >
-        {icon}
-        {label && <span className={styles.toolButtonLabel}>{label}</span>}
-        {hasDropdown && <span className={styles.dropdownArrow}>▼</span>}
-      </button>
-    );
-
-    if (!tip) return button;
-
-    // 工具条 z-index 是 10000，默认 1070 的 Tooltip 会被压到浮层下面，
-    // 所以和其他浮层内的 Tooltip 一样取最高档位。
-    return (
-      <Tooltip title={tip} placement="top" mouseLeaveDelay={0} zIndex={Z_INDEX_HIGHEST}>
-        {button}
-      </Tooltip>
-    );
   };
 
   return (

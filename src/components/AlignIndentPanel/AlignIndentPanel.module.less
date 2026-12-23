@@ -18,6 +18,22 @@
   gap: 2px;
 }
 
+// Tooltip 的载体：Chrome 下 disabled 按钮不派发鼠标事件，
+// 由这层 span 承接 hover，按钮本身保持 flex:1 的撑满行为不变。
+.tipWrap {
+  display: flex;
+  flex: 1;
+
+  > button {
+    flex: 1;
+  }
+
+  // pointer-events: none 后按钮自身的 cursor 失效，禁用光标由这里补上
+  &:has(> button:disabled) {
+    cursor: not-allowed;
+  }
+}
+
 .alignBtn,
 .alignBtnActive {
   width: 34px;
@@ -44,6 +60,8 @@
     cursor: not-allowed;
     opacity: 0.4;
     color: @text-tertiary;
+    // 让鼠标事件落到外层 .tipWrap，禁用态也能弹出提示
+    pointer-events: none;
 
     &:hover {
       background-color: transparent;

@@ -18,6 +18,7 @@ import { useWatermarkEnabled, setWatermarkEnabled } from '@/components/Watermark
 import { SUPPORTED_LANGUAGES, LANGUAGE_SHORT, type AppLanguage } from '@/i18n';
 import { FONT_LIST, DEFAULT_FONT_ID, loadFont, getFontById } from '@/plugins/font';
 import { canWrite } from '@/data/store';
+import AntdThemeBridge from '@/components/AntdThemeBridge';
 import {
   fetchOrphanInspection,
   runOrphanCleanup,
@@ -286,456 +287,465 @@ export default function Settings() {
   };
 
   return (
-    <div className={styles.page}>
-      <header className={styles.head}>
-        <div className={styles.headMain}>
-          <Link to="/" className={styles.backLink}>
-            ← 返回首页
-          </Link>
-          <h1 className={styles.title}>设置</h1>
-          <p className={styles.subtitle}>
-            外观、背景、字体、光标、语言都在这一页，点一下即时生效，选择记在本机浏览器里。
-          </p>
-        </div>
-        <div className={styles.headSide}>
-          <div className={styles.modeSwitch} role="group" aria-label="明暗模式">
-            <button
-              type="button"
-              className={`${styles.modeBtn} ${!isDarkMode ? styles.modeBtnActive : ''}`}
-              onClick={switchToLight}
-            >
-              浅色
-            </button>
-            <button
-              type="button"
-              className={`${styles.modeBtn} ${isDarkMode ? styles.modeBtnActive : ''}`}
-              onClick={switchToDark}
-            >
-              深色
-            </button>
+    <AntdThemeBridge>
+      <div className={styles.page}>
+        <header className={styles.head}>
+          <div className={styles.headMain}>
+            <Link to="/" className={styles.backLink}>
+              ← 返回首页
+            </Link>
+            <h1 className={styles.title}>设置</h1>
+            <p className={styles.subtitle}>
+              外观、背景、字体、光标、语言都在这一页，点一下即时生效，选择记在本机浏览器里。
+            </p>
           </div>
-          <span className={styles.headNote}>
-            {isDarkMode ? '当前：深色模式' : `当前：浅色 · 主题色 ${themeColor}`}
-          </span>
-        </div>
-      </header>
+          <div className={styles.headSide}>
+            <div className={styles.modeSwitch} role="group" aria-label="明暗模式">
+              <button
+                type="button"
+                className={`${styles.modeBtn} ${!isDarkMode ? styles.modeBtnActive : ''}`}
+                onClick={switchToLight}
+              >
+                浅色
+              </button>
+              <button
+                type="button"
+                className={`${styles.modeBtn} ${isDarkMode ? styles.modeBtnActive : ''}`}
+                onClick={switchToDark}
+              >
+                深色
+              </button>
+            </div>
+            <span className={styles.headNote}>
+              {isDarkMode ? '当前：深色模式' : `当前：浅色 · 主题色 ${themeColor}`}
+            </span>
+          </div>
+        </header>
 
-      <div className={styles.body}>
-        <nav className={styles.side} aria-label="设置分组">
-          {TABS.filter((item) => item.id !== 'maintenance' || writable).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`${styles.sideItem} ${tab === item.id ? styles.sideItemActive : ''}`}
-              onClick={() => setTab(item.id)}
-              aria-current={tab === item.id}
-            >
-              <span className={styles.sideIcon}>{item.icon}</span>
-              <span className={styles.sideMeta}>
-                <span className={styles.sideLabel}>{item.label}</span>
-                <span className={styles.sideNote}>{item.note}</span>
-              </span>
-            </button>
-          ))}
-        </nav>
+        <div className={styles.body}>
+          <nav className={styles.side} aria-label="设置分组">
+            {TABS.filter((item) => item.id !== 'maintenance' || writable).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`${styles.sideItem} ${tab === item.id ? styles.sideItemActive : ''}`}
+                onClick={() => setTab(item.id)}
+                aria-current={tab === item.id}
+              >
+                <span className={styles.sideIcon}>{item.icon}</span>
+                <span className={styles.sideMeta}>
+                  <span className={styles.sideLabel}>{item.label}</span>
+                  <span className={styles.sideNote}>{item.note}</span>
+                </span>
+              </button>
+            ))}
+          </nav>
 
-        <section className={styles.content}>
-          {tab === 'appearance' && (
-            <>
-              <div className={styles.sectionHead}>
-                <h2 className={styles.sectionTitle}>外观与背景</h2>
-                <span className={styles.sectionDesc}>全部由代码绘制，不加载图片，切换无闪烁</span>
-              </div>
+          <section className={styles.content}>
+            {tab === 'appearance' && (
+              <>
+                <div className={styles.sectionHead}>
+                  <h2 className={styles.sectionTitle}>外观与背景</h2>
+                  <span className={styles.sectionDesc}>全部由代码绘制，不加载图片，切换无闪烁</span>
+                </div>
 
-              <div className={styles.noneRow}>
-                <button
-                  type="button"
-                  className={`${styles.noneCard} ${isNone ? styles.cardActive : ''}`}
-                  onClick={() => {
-                    setLightWallpaper(WALLPAPER_NONE_ID);
-                    setWallpaper(WALLPAPER_NONE_ID);
-                  }}
-                >
-                  <span className={styles.noneThumb} />
-                  <span className={styles.noneMeta}>
-                    <span className={styles.cardName}>纯色底</span>
-                    <span className={styles.cardDesc}>不用背景图，只保留主题色晕染</span>
-                  </span>
-                  {isNone && <span className={styles.noneCheck}>✓</span>}
-                </button>
-              </div>
+                <div className={styles.noneRow}>
+                  <button
+                    type="button"
+                    className={`${styles.noneCard} ${isNone ? styles.cardActive : ''}`}
+                    onClick={() => {
+                      setLightWallpaper(WALLPAPER_NONE_ID);
+                      setWallpaper(WALLPAPER_NONE_ID);
+                    }}
+                  >
+                    <span className={styles.noneThumb} />
+                    <span className={styles.noneMeta}>
+                      <span className={styles.cardName}>纯色底</span>
+                      <span className={styles.cardDesc}>不用背景图，只保留主题色晕染</span>
+                    </span>
+                    {isNone && <span className={styles.noneCheck}>✓</span>}
+                  </button>
+                </div>
 
-              {lightGroups.map((group) => (
-                <div key={group.title} className={styles.group}>
-                  <h3 className={styles.groupTitle}>{group.title}</h3>
+                {lightGroups.map((group) => (
+                  <div key={group.title} className={styles.group}>
+                    <h3 className={styles.groupTitle}>{group.title}</h3>
+                    <div className={styles.grid}>
+                      {group.items.map((p) => renderCard(p, pickLight))}
+                    </div>
+                  </div>
+                ))}
+
+                <div className={styles.group}>
+                  <h3 className={styles.groupTitle}>
+                    暗黑背景
+                    <span className={styles.groupNote}>
+                      {isDarkMode ? '当前生效' : '选择后自动切到深色模式'}
+                    </span>
+                  </h3>
                   <div className={styles.grid}>
-                    {group.items.map((p) => renderCard(p, pickLight))}
+                    {darkPresets.map((p) => renderCard(p, pickDark, true))}
                   </div>
                 </div>
-              ))}
+              </>
+            )}
 
-              <div className={styles.group}>
-                <h3 className={styles.groupTitle}>
-                  暗黑背景
-                  <span className={styles.groupNote}>
-                    {isDarkMode ? '当前生效' : '选择后自动切到深色模式'}
-                  </span>
-                </h3>
-                <div className={styles.grid}>
-                  {darkPresets.map((p) => renderCard(p, pickDark, true))}
+            {tab === 'theme' && (
+              <>
+                <div className={styles.sectionHead}>
+                  <h2 className={styles.sectionTitle}>主题色</h2>
+                  <span className={styles.sectionDesc}>按钮、链接、选区高亮都会跟着变</span>
                 </div>
-              </div>
-            </>
-          )}
-
-          {tab === 'theme' && (
-            <>
-              <div className={styles.sectionHead}>
-                <h2 className={styles.sectionTitle}>主题色</h2>
-                <span className={styles.sectionDesc}>按钮、链接、选区高亮都会跟着变</span>
-              </div>
-              <div className={styles.swatchGrid}>
-                {THEME_PRESETS.map((preset) => {
-                  const active = theme === preset.id;
-                  const label = preset.id === BLACK_THEME_ID ? '深色' : preset.name;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      className={`${styles.themeCard} ${active ? styles.themeCardActive : ''}`}
-                      onClick={() => setTheme(preset.id)}
-                      aria-pressed={active}
-                    >
-                      <span className={styles.themeDot} style={{ backgroundColor: preset.color }} />
-                      <span className={styles.themeName}>{label}</span>
-                      {active && <span className={styles.themeCheck}>✓</span>}
-                    </button>
-                  );
-                })}
-              </div>
-              <p className={styles.hint}>
-                当前主题色 <code style={{ color: themeColor }}>{themeColor}</code>
-                {isDarkMode && '　·　深色模式下壁纸取自「暗黑背景」'}
-              </p>
-            </>
-          )}
-
-          {tab === 'font' && (
-            <>
-              <div className={styles.sectionHead}>
-                <h2 className={styles.sectionTitle}>正文字体</h2>
-                <span className={styles.sectionDesc}>只影响编辑器正文，界面 UI 保持系统字体</span>
-              </div>
-              <div className={styles.optionList}>
-                {FONT_LIST.map((font) => {
-                  const active = currentFontId === font.id;
-                  const isDefault = font.id === DEFAULT_FONT_ID;
-                  const label = isDefault
-                    ? FONT_LABELS.default
-                    : t(`fontSwitcher.names.${font.id}`, {
-                        defaultValue: FONT_LABELS[font.id] || font.id,
-                      });
-                  return (
-                    <button
-                      key={font.id}
-                      type="button"
-                      className={`${styles.optionRow} ${active ? styles.optionRowActive : ''}`}
-                      onClick={() => handleFontClick(font.id)}
-                      aria-pressed={active}
-                    >
-                      <span
-                        className={styles.optionPreview}
-                        style={{ fontFamily: isDefault ? undefined : font.family }}
+                <div className={styles.swatchGrid}>
+                  {THEME_PRESETS.map((preset) => {
+                    const active = theme === preset.id;
+                    const label = preset.id === BLACK_THEME_ID ? '深色' : preset.name;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        className={`${styles.themeCard} ${active ? styles.themeCardActive : ''}`}
+                        onClick={() => setTheme(preset.id)}
+                        aria-pressed={active}
                       >
-                        永
-                      </span>
-                      <span
-                        className={styles.optionText}
-                        style={{ fontFamily: isDefault ? undefined : font.family }}
-                      >
-                        {label}
-                      </span>
-                      {font.category === 'web' && <span className={styles.tag}>Web</span>}
-                      {active && <span className={styles.optionCheck}>✓</span>}
-                    </button>
-                  );
-                })}
-              </div>
-            </>
-          )}
-
-          {tab === 'cursor' && (
-            <>
-              <div className={styles.sectionHead}>
-                <h2 className={styles.sectionTitle}>光标</h2>
-                <span className={styles.sectionDesc}>箭头会跟着主题色走</span>
-              </div>
-              <div className={styles.optionList}>
-                {CURSOR_THEMES.map((item) => {
-                  const active = item.id === cursorTheme;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className={`${styles.optionRow} ${active ? styles.optionRowActive : ''}`}
-                      onClick={() => setCursorTheme(item.id)}
-                      aria-pressed={active}
-                    >
-                      <span className={styles.optionPreview}>{item.badge}</span>
-                      <span className={styles.optionCol}>
-                        <span className={styles.optionText}>
-                          {t(`cursorThemes.${item.id}.name`, { defaultValue: item.name })}
-                        </span>
-                        {item.desc && <span className={styles.optionDesc}>{item.desc}</span>}
-                      </span>
-                      {active && <span className={styles.optionCheck}>✓</span>}
-                    </button>
-                  );
-                })}
-              </div>
-            </>
-          )}
-
-          {tab === 'language' && (
-            <>
-              <div className={styles.sectionHead}>
-                <h2 className={styles.sectionTitle}>界面语言</h2>
-                <span className={styles.sectionDesc}>共 7 种语言，切换后立即生效</span>
-              </div>
-              <div className={styles.langGrid}>
-                {SUPPORTED_LANGUAGES.map((code: AppLanguage) => {
-                  const active = language === code;
-                  return (
-                    <button
-                      key={code}
-                      type="button"
-                      className={`${styles.langCard} ${active ? styles.langCardActive : ''}`}
-                      onClick={() => setLanguage(code)}
-                      aria-pressed={active}
-                    >
-                      <span className={styles.langShort}>{LANGUAGE_SHORT[code]}</span>
-                      <span className={styles.langName}>{t(`languages.${code}`)}</span>
-                      {active && <span className={styles.langCheck}>✓</span>}
-                    </button>
-                  );
-                })}
-              </div>
-            </>
-          )}
-
-          {tab === 'mode' && (
-            <>
-              <div className={styles.sectionHead}>
-                <h2 className={styles.sectionTitle}>阅读模式</h2>
-                <span className={styles.sectionDesc}>对编辑器文档页生效，随时可切回</span>
-              </div>
-              <div className={styles.modeCards}>
-                <button
-                  type="button"
-                  className={`${styles.modeCard} ${mode === 'edit' ? styles.modeCardActive : ''}`}
-                  onClick={() => setMode('edit')}
-                  aria-pressed={mode === 'edit'}
-                >
-                  <span className={styles.modeCardTitle}>编辑</span>
-                  <span className={styles.modeCardDesc}>
-                    工具栏、块拖拽、悬浮菜单全部可用，适合写作与排版
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className={`${styles.modeCard} ${mode === 'read' ? styles.modeCardActive : ''}`}
-                  onClick={() => setMode('read')}
-                  aria-pressed={mode === 'read'}
-                >
-                  <span className={styles.modeCardTitle}>只读</span>
-                  <span className={styles.modeCardDesc}>
-                    隐藏编辑入口，专注阅读，正文仍可选中复制
-                  </span>
-                </button>
-              </div>
-            </>
-          )}
-
-          {tab === 'wordcount' && (
-            <>
-              <div className={styles.sectionHead}>
-                <h2 className={styles.sectionTitle}>字数统计</h2>
-                <span className={styles.sectionDesc}>
-                  显示在右下角「回到顶部」按钮下方，写作时实时更新
-                </span>
-              </div>
-              <div className={styles.modeCards}>
-                <button
-                  type="button"
-                  className={`${styles.modeCard} ${wordCountEnabled ? styles.modeCardActive : ''}`}
-                  onClick={() => setWordCountEnabled(true)}
-                  aria-pressed={wordCountEnabled}
-                >
-                  <span className={styles.modeCardTitle}>显示</span>
-                  <span className={styles.modeCardDesc}>
-                    悬浮气泡展示当前文档字数，滚动时也能一直看到
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className={`${styles.modeCard} ${!wordCountEnabled ? styles.modeCardActive : ''}`}
-                  onClick={() => setWordCountEnabled(false)}
-                  aria-pressed={!wordCountEnabled}
-                >
-                  <span className={styles.modeCardTitle}>隐藏</span>
-                  <span className={styles.modeCardDesc}>
-                    完全关掉字数气泡，右下角只保留回到顶部
-                  </span>
-                </button>
-              </div>
-              <p className={styles.hint}>
-                只统计段落、标题、任务列表、有序/无序列表、代码块、提示块、引用块中的文字；
-                图片、表格、图表、公式、嵌入等内容不计入。
-              </p>
-            </>
-          )}
-
-          {tab === 'watermark' && (
-            <>
-              <div className={styles.sectionHead}>
-                <h2 className={styles.sectionTitle}>水印</h2>
-                <span className={styles.sectionDesc}>在正文纸面上平铺半透明的「book-editor」</span>
-              </div>
-              <div className={styles.modeCards}>
-                <button
-                  type="button"
-                  className={`${styles.modeCard} ${watermarkEnabled ? styles.modeCardActive : ''}`}
-                  onClick={() => setWatermarkEnabled(true)}
-                  aria-pressed={watermarkEnabled}
-                >
-                  <span className={styles.modeCardTitle}>开启</span>
-                  <span className={styles.modeCardDesc}>
-                    正文上覆盖 book-editor 水印，不影响编辑、选中和滚动
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className={`${styles.modeCard} ${!watermarkEnabled ? styles.modeCardActive : ''}`}
-                  onClick={() => setWatermarkEnabled(false)}
-                  aria-pressed={!watermarkEnabled}
-                >
-                  <span className={styles.modeCardTitle}>关闭</span>
-                  <span className={styles.modeCardDesc}>隐藏水印，纸面保持干净</span>
-                </button>
-              </div>
-              <p className={styles.hint}>
-                水印只覆盖正文纸面，不写入文档内容，也不影响正文的选中和复制。
-              </p>
-            </>
-          )}
-
-          {tab === 'maintenance' && (
-            <>
-              <div className={styles.sectionHead}>
-                <h2 className={styles.sectionTitle}>资源维护</h2>
-                <span className={styles.sectionDesc}>
-                  清理已删除文档遗留的图片 / 视频 / 画板 / 评论
-                </span>
-              </div>
-
-              <p className={styles.maintNotice}>
-                仅删除「没有任何文档引用」的文件；正文、分类标签和索引库都不受影响。
-                为避免误删待恢复文档的资源，<b>回收站必须为空</b>才允许清理，且需要二次确认。
-              </p>
-
-              <div className={styles.maintStats}>
-                <div className={styles.maintStat}>
-                  <b>{inspection ? inspection.trashCount : '—'}</b>
-                  <span>回收站文件</span>
+                        <span
+                          className={styles.themeDot}
+                          style={{ backgroundColor: preset.color }}
+                        />
+                        <span className={styles.themeName}>{label}</span>
+                        {active && <span className={styles.themeCheck}>✓</span>}
+                      </button>
+                    );
+                  })}
                 </div>
-                <div className={styles.maintStat}>
-                  <b>{inspection ? inspection.orphanMedia.length : '—'}</b>
-                  <span>无引用媒体</span>
-                </div>
-                <div className={styles.maintStat}>
-                  <b>{inspection ? inspection.orphanComments.length : '—'}</b>
-                  <span>无引用评论</span>
-                </div>
-                <div className={styles.maintStat}>
-                  <b>{inspection ? formatBytes(inspection.totalBytes) : '—'}</b>
-                  <span>可释放空间</span>
-                </div>
-              </div>
-
-              <div className={styles.maintActions}>
-                <button
-                  type="button"
-                  className={styles.maintBtn}
-                  onClick={() => void scanOrphans()}
-                  disabled={scanning || cleaning}
-                >
-                  {scanning ? '扫描中…' : '重新扫描'}
-                </button>
-                <button
-                  type="button"
-                  className={styles.maintDanger}
-                  onClick={() => {
-                    setConfirming(true);
-                    setCleanupMsg(null);
-                    setCleanupError(null);
-                  }}
-                  disabled={!inspection || !inspection.canCleanup || orphanTotal === 0 || cleaning}
-                >
-                  清理无引用资源
-                </button>
-              </div>
-
-              {inspection && !inspection.canCleanup && (
-                <p className={styles.maintHint}>
-                  回收站里还有 {inspection.trashCount} 个文件，请先在回收站里恢复或清空后再清理。
+                <p className={styles.hint}>
+                  当前主题色 <code style={{ color: themeColor }}>{themeColor}</code>
+                  {isDarkMode && '　·　深色模式下壁纸取自「暗黑背景」'}
                 </p>
-              )}
-              {inspection && inspection.canCleanup && orphanTotal === 0 && (
-                <p className={styles.maintHint}>当前没有可清理的资源，磁盘很干净。</p>
-              )}
+              </>
+            )}
 
-              {confirming && inspection && (
-                <div className={styles.maintConfirm}>
-                  <p>
-                    将永久删除 <b>{inspection.orphanMedia.length}</b> 个媒体文件、
-                    <b>{inspection.orphanComments.length}</b> 个评论文件，释放约{' '}
-                    <b>{formatBytes(inspection.totalBytes)}</b>。
-                  </p>
-                  <p className={styles.maintWarn}>此操作不可恢复，确定继续？</p>
-                  <div className={styles.maintActions}>
-                    <button
-                      type="button"
-                      className={styles.maintBtn}
-                      onClick={() => setConfirming(false)}
-                      disabled={cleaning}
-                    >
-                      取消
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.maintDanger}
-                      onClick={() => void doCleanup()}
-                      disabled={cleaning}
-                    >
-                      {cleaning ? '清理中…' : '确认清理'}
-                    </button>
+            {tab === 'font' && (
+              <>
+                <div className={styles.sectionHead}>
+                  <h2 className={styles.sectionTitle}>正文字体</h2>
+                  <span className={styles.sectionDesc}>只影响编辑器正文，界面 UI 保持系统字体</span>
+                </div>
+                <div className={styles.optionList}>
+                  {FONT_LIST.map((font) => {
+                    const active = currentFontId === font.id;
+                    const isDefault = font.id === DEFAULT_FONT_ID;
+                    const label = isDefault
+                      ? FONT_LABELS.default
+                      : t(`fontSwitcher.names.${font.id}`, {
+                          defaultValue: FONT_LABELS[font.id] || font.id,
+                        });
+                    return (
+                      <button
+                        key={font.id}
+                        type="button"
+                        className={`${styles.optionRow} ${active ? styles.optionRowActive : ''}`}
+                        onClick={() => handleFontClick(font.id)}
+                        aria-pressed={active}
+                      >
+                        <span
+                          className={styles.optionPreview}
+                          style={{ fontFamily: isDefault ? undefined : font.family }}
+                        >
+                          永
+                        </span>
+                        <span
+                          className={styles.optionText}
+                          style={{ fontFamily: isDefault ? undefined : font.family }}
+                        >
+                          {label}
+                        </span>
+                        {font.category === 'web' && <span className={styles.tag}>Web</span>}
+                        {active && <span className={styles.optionCheck}>✓</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            {tab === 'cursor' && (
+              <>
+                <div className={styles.sectionHead}>
+                  <h2 className={styles.sectionTitle}>光标</h2>
+                  <span className={styles.sectionDesc}>箭头会跟着主题色走</span>
+                </div>
+                <div className={styles.optionList}>
+                  {CURSOR_THEMES.map((item) => {
+                    const active = item.id === cursorTheme;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={`${styles.optionRow} ${active ? styles.optionRowActive : ''}`}
+                        onClick={() => setCursorTheme(item.id)}
+                        aria-pressed={active}
+                      >
+                        <span className={styles.optionPreview}>{item.badge}</span>
+                        <span className={styles.optionCol}>
+                          <span className={styles.optionText}>
+                            {t(`cursorThemes.${item.id}.name`, { defaultValue: item.name })}
+                          </span>
+                          {item.desc && <span className={styles.optionDesc}>{item.desc}</span>}
+                        </span>
+                        {active && <span className={styles.optionCheck}>✓</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            {tab === 'language' && (
+              <>
+                <div className={styles.sectionHead}>
+                  <h2 className={styles.sectionTitle}>界面语言</h2>
+                  <span className={styles.sectionDesc}>共 7 种语言，切换后立即生效</span>
+                </div>
+                <div className={styles.langGrid}>
+                  {SUPPORTED_LANGUAGES.map((code: AppLanguage) => {
+                    const active = language === code;
+                    return (
+                      <button
+                        key={code}
+                        type="button"
+                        className={`${styles.langCard} ${active ? styles.langCardActive : ''}`}
+                        onClick={() => setLanguage(code)}
+                        aria-pressed={active}
+                      >
+                        <span className={styles.langShort}>{LANGUAGE_SHORT[code]}</span>
+                        <span className={styles.langName}>{t(`languages.${code}`)}</span>
+                        {active && <span className={styles.langCheck}>✓</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            {tab === 'mode' && (
+              <>
+                <div className={styles.sectionHead}>
+                  <h2 className={styles.sectionTitle}>阅读模式</h2>
+                  <span className={styles.sectionDesc}>对编辑器文档页生效，随时可切回</span>
+                </div>
+                <div className={styles.modeCards}>
+                  <button
+                    type="button"
+                    className={`${styles.modeCard} ${mode === 'edit' ? styles.modeCardActive : ''}`}
+                    onClick={() => setMode('edit')}
+                    aria-pressed={mode === 'edit'}
+                  >
+                    <span className={styles.modeCardTitle}>编辑</span>
+                    <span className={styles.modeCardDesc}>
+                      工具栏、块拖拽、悬浮菜单全部可用，适合写作与排版
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`${styles.modeCard} ${mode === 'read' ? styles.modeCardActive : ''}`}
+                    onClick={() => setMode('read')}
+                    aria-pressed={mode === 'read'}
+                  >
+                    <span className={styles.modeCardTitle}>只读</span>
+                    <span className={styles.modeCardDesc}>
+                      隐藏编辑入口，专注阅读，正文仍可选中复制
+                    </span>
+                  </button>
+                </div>
+              </>
+            )}
+
+            {tab === 'wordcount' && (
+              <>
+                <div className={styles.sectionHead}>
+                  <h2 className={styles.sectionTitle}>字数统计</h2>
+                  <span className={styles.sectionDesc}>
+                    显示在右下角「回到顶部」按钮下方，写作时实时更新
+                  </span>
+                </div>
+                <div className={styles.modeCards}>
+                  <button
+                    type="button"
+                    className={`${styles.modeCard} ${wordCountEnabled ? styles.modeCardActive : ''}`}
+                    onClick={() => setWordCountEnabled(true)}
+                    aria-pressed={wordCountEnabled}
+                  >
+                    <span className={styles.modeCardTitle}>显示</span>
+                    <span className={styles.modeCardDesc}>
+                      悬浮气泡展示当前文档字数，滚动时也能一直看到
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`${styles.modeCard} ${!wordCountEnabled ? styles.modeCardActive : ''}`}
+                    onClick={() => setWordCountEnabled(false)}
+                    aria-pressed={!wordCountEnabled}
+                  >
+                    <span className={styles.modeCardTitle}>隐藏</span>
+                    <span className={styles.modeCardDesc}>
+                      完全关掉字数气泡，右下角只保留回到顶部
+                    </span>
+                  </button>
+                </div>
+                <p className={styles.hint}>
+                  只统计段落、标题、任务列表、有序/无序列表、代码块、提示块、引用块中的文字；
+                  图片、表格、图表、公式、嵌入等内容不计入。
+                </p>
+              </>
+            )}
+
+            {tab === 'watermark' && (
+              <>
+                <div className={styles.sectionHead}>
+                  <h2 className={styles.sectionTitle}>水印</h2>
+                  <span className={styles.sectionDesc}>
+                    在正文纸面上平铺半透明的「book-editor」
+                  </span>
+                </div>
+                <div className={styles.modeCards}>
+                  <button
+                    type="button"
+                    className={`${styles.modeCard} ${watermarkEnabled ? styles.modeCardActive : ''}`}
+                    onClick={() => setWatermarkEnabled(true)}
+                    aria-pressed={watermarkEnabled}
+                  >
+                    <span className={styles.modeCardTitle}>开启</span>
+                    <span className={styles.modeCardDesc}>
+                      正文上覆盖 book-editor 水印，不影响编辑、选中和滚动
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`${styles.modeCard} ${!watermarkEnabled ? styles.modeCardActive : ''}`}
+                    onClick={() => setWatermarkEnabled(false)}
+                    aria-pressed={!watermarkEnabled}
+                  >
+                    <span className={styles.modeCardTitle}>关闭</span>
+                    <span className={styles.modeCardDesc}>隐藏水印，纸面保持干净</span>
+                  </button>
+                </div>
+                <p className={styles.hint}>
+                  水印只覆盖正文纸面，不写入文档内容，也不影响正文的选中和复制。
+                </p>
+              </>
+            )}
+
+            {tab === 'maintenance' && (
+              <>
+                <div className={styles.sectionHead}>
+                  <h2 className={styles.sectionTitle}>资源维护</h2>
+                  <span className={styles.sectionDesc}>
+                    清理已删除文档遗留的图片 / 视频 / 画板 / 评论
+                  </span>
+                </div>
+
+                <p className={styles.maintNotice}>
+                  仅删除「没有任何文档引用」的文件；正文、分类标签和索引库都不受影响。
+                  为避免误删待恢复文档的资源，<b>回收站必须为空</b>才允许清理，且需要二次确认。
+                </p>
+
+                <div className={styles.maintStats}>
+                  <div className={styles.maintStat}>
+                    <b>{inspection ? inspection.trashCount : '—'}</b>
+                    <span>回收站文件</span>
+                  </div>
+                  <div className={styles.maintStat}>
+                    <b>{inspection ? inspection.orphanMedia.length : '—'}</b>
+                    <span>无引用媒体</span>
+                  </div>
+                  <div className={styles.maintStat}>
+                    <b>{inspection ? inspection.orphanComments.length : '—'}</b>
+                    <span>无引用评论</span>
+                  </div>
+                  <div className={styles.maintStat}>
+                    <b>{inspection ? formatBytes(inspection.totalBytes) : '—'}</b>
+                    <span>可释放空间</span>
                   </div>
                 </div>
-              )}
 
-              {cleanupMsg && <p className={styles.maintOk}>{cleanupMsg}</p>}
-              {cleanupError && <p className={styles.maintHint}>{cleanupError}</p>}
-            </>
-          )}
-        </section>
+                <div className={styles.maintActions}>
+                  <button
+                    type="button"
+                    className={styles.maintBtn}
+                    onClick={() => void scanOrphans()}
+                    disabled={scanning || cleaning}
+                  >
+                    {scanning ? '扫描中…' : '重新扫描'}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.maintDanger}
+                    onClick={() => {
+                      setConfirming(true);
+                      setCleanupMsg(null);
+                      setCleanupError(null);
+                    }}
+                    disabled={
+                      !inspection || !inspection.canCleanup || orphanTotal === 0 || cleaning
+                    }
+                  >
+                    清理无引用资源
+                  </button>
+                </div>
+
+                {inspection && !inspection.canCleanup && (
+                  <p className={styles.maintHint}>
+                    回收站里还有 {inspection.trashCount} 个文件，请先在回收站里恢复或清空后再清理。
+                  </p>
+                )}
+                {inspection && inspection.canCleanup && orphanTotal === 0 && (
+                  <p className={styles.maintHint}>当前没有可清理的资源，磁盘很干净。</p>
+                )}
+
+                {confirming && inspection && (
+                  <div className={styles.maintConfirm}>
+                    <p>
+                      将永久删除 <b>{inspection.orphanMedia.length}</b> 个媒体文件、
+                      <b>{inspection.orphanComments.length}</b> 个评论文件，释放约{' '}
+                      <b>{formatBytes(inspection.totalBytes)}</b>。
+                    </p>
+                    <p className={styles.maintWarn}>此操作不可恢复，确定继续？</p>
+                    <div className={styles.maintActions}>
+                      <button
+                        type="button"
+                        className={styles.maintBtn}
+                        onClick={() => setConfirming(false)}
+                        disabled={cleaning}
+                      >
+                        取消
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.maintDanger}
+                        onClick={() => void doCleanup()}
+                        disabled={cleaning}
+                      >
+                        {cleaning ? '清理中…' : '确认清理'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {cleanupMsg && <p className={styles.maintOk}>{cleanupMsg}</p>}
+                {cleanupError && <p className={styles.maintHint}>{cleanupError}</p>}
+              </>
+            )}
+          </section>
+        </div>
+
+        <footer className={styles.foot}>
+          <button type="button" className={styles.resetBtn} onClick={resetAll}>
+            恢复默认外观
+          </button>
+          <span className={styles.footNote}>恢复默认：蓝色主题 + 水墨远山背景</span>
+        </footer>
       </div>
-
-      <footer className={styles.foot}>
-        <button type="button" className={styles.resetBtn} onClick={resetAll}>
-          恢复默认外观
-        </button>
-        <span className={styles.footNote}>恢复默认：蓝色主题 + 水墨远山背景</span>
-      </footer>
-    </div>
+    </AntdThemeBridge>
   );
 }

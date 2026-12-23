@@ -40,6 +40,13 @@ export default defineConfig(({ command }) => ({
         manualChunks(id) {
           const normalizedId = id.replace(/\\/g, '/');
 
+          // 样式文件一律不参与手动分包，跟着引用它的 chunk 走。
+          // 否则 main.tsx 里的 antd/dist/reset.css 会把整个 antd-vendor JS 块
+          // 变成入口的依赖，首页又被强制预加载几百 kB 的 antd。
+          if (normalizedId.endsWith('.css')) {
+            return undefined;
+          }
+
           // Vite 的运行时代码（__vitePreload 等虚拟模块）必须有自己的小块。
           // 否则默认算法会把它并进某个 manual chunk 里，而每个 chunk 都要 import 它 ——
           // 结果就是那个 chunk（之前是 drawui-vendor，726 kB）被首页无条件拉下来。

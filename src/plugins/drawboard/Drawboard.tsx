@@ -194,6 +194,15 @@ const Drawboard: React.FC<DrawboardProps> = ({ attributes, children, pluginId, e
   useEffect(() => {
     if (!isSelected || readMode) return;
     const onKeyDownCapture = (e: KeyboardEvent) => {
+      if (editingRef.current) return;
+      // 焦点在输入控件里时不抢 Enter（表格单元格换行、其它输入框提交等都要用默认行为）
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+      ) {
+        return;
+      }
       if (e.key !== 'Enter' || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.defaultPrevented) return;
       e.preventDefault();

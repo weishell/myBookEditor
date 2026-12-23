@@ -203,6 +203,7 @@ export default function ColorPicker({
       >
         <button
           className={styles.trigger}
+          aria-label={t('floatBar.color')}
           // 展开面板不能让编辑器失焦，否则原选区丢失、颜色无处可写
           onMouseDown={(e) => e.preventDefault()}
           onClick={(e) => {

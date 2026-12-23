@@ -39,3 +39,9 @@ public/media/
 # 它们是一次性的自验产物，结论已经写进 memory/*.md，留着只是往 git 历史里灌二进制。
 .workbuddy/**/*.png
 .workbuddy/**/*.jpg
+
+# 已废弃组件不单独留在仓库里：真不要了就删，需要就看 git 历史
+.workbuddy/trash/
+
+# pnpm 安装日志：安装产物，每次 install 都会重写
+.pnpm-install.log

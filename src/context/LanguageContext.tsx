@@ -6,7 +6,7 @@
 //       Context 仅承担统一封装与 React 重渲染订阅。
 import { createContext, useContext, useMemo, useCallback, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SUPPORTED_LANGUAGES, type AppLanguage } from '@/i18n';
+import { SUPPORTED_LANGUAGES, ensureLocale, type AppLanguage } from '@/i18n';
 
 interface LanguageContextType {
   language: AppLanguage;
@@ -37,6 +37,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const setLanguage = useCallback(
     async (lang: AppLanguage) => {
       if (i18n.language !== lang) {
+        // 语言包是按需加载的：先把词条拉齐再切，否则切换瞬间会显示简中兜底
+        await ensureLocale(lang);
         await i18n.changeLanguage(lang);
       }
     },
@@ -47,6 +49,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     const current = normalizeLng(i18n.language);
     const idx = SUPPORTED_LANGUAGES.indexOf(current);
     const next = SUPPORTED_LANGUAGES[(idx + 1) % SUPPORTED_LANGUAGES.length];
+    await ensureLocale(next);
     await i18n.changeLanguage(next);
   }, [i18n]);
 

@@ -8,6 +8,8 @@
 //  - 按钮 onMouseDown 一律 preventDefault：FloatBar 场景要靠「不夺焦」保住正文选区，
 //    否则点一下按钮 DOM 选区就没了。preventDefault 不影响 click 触发。
 import { useTranslation } from 'react-i18next';
+import { Tooltip } from 'antd';
+import { Z_INDEX_HIGHEST } from '@/enums';
 import { ALIGN_OPTIONS, type TextAlignValue } from '@/utils/alignment';
 import { MAX_INDENT } from '@/utils/indent';
 import styles from './AlignIndentPanel.module.less';
@@ -121,53 +123,83 @@ const AlignIndentPanel = ({
       <div className={styles.alignRow}>
         {ALIGN_OPTIONS.map((a) => {
           const active = align === a;
+          const label = t(alignLabelKey[a]);
           return (
-            <button
+            // 外面这层 span 是给 Tooltip 用的：禁用态按钮在 Chrome 里不派发鼠标事件，
+            // 直接把 Tooltip 包在 button 上，禁用时就永远不出提示
+            <Tooltip
               key={a}
-              type="button"
-              className={active ? styles.alignBtnActive : styles.alignBtn}
-              disabled={disabled}
-              title={t(alignLabelKey[a])}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={(e) => {
-                e.stopPropagation();
-                onAlign(a);
-              }}
+              title={label}
+              placement="top"
+              mouseLeaveDelay={0}
+              zIndex={Z_INDEX_HIGHEST}
             >
-              <AlignIcon align={a} active={active} />
-            </button>
+              <span className={styles.tipWrap}>
+                <button
+                  type="button"
+                  className={active ? styles.alignBtnActive : styles.alignBtn}
+                  disabled={disabled}
+                  aria-label={label}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onAlign(a);
+                  }}
+                >
+                  <AlignIcon align={a} active={active} />
+                </button>
+              </span>
+            </Tooltip>
           );
         })}
       </div>
       <div className={styles.alignDivider} />
       <div className={styles.alignLabel}>{t('alignIndent.indent')}</div>
       <div className={styles.alignRow}>
-        <button
-          type="button"
-          className={styles.alignBtn}
-          disabled={disabled || (indentMax ?? indent) >= maxIndent}
+        <Tooltip
           title={t('alignIndent.increase')}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={(e) => {
-            e.stopPropagation();
-            onIndentChange(1);
-          }}
+          placement="top"
+          mouseLeaveDelay={0}
+          zIndex={Z_INDEX_HIGHEST}
         >
-          <IndentIncIcon />
-        </button>
-        <button
-          type="button"
-          className={styles.alignBtn}
-          disabled={disabled || (indentMin ?? indent) <= 0}
+          <span className={styles.tipWrap}>
+            <button
+              type="button"
+              className={styles.alignBtn}
+              disabled={disabled || (indentMax ?? indent) >= maxIndent}
+              aria-label={t('alignIndent.increase')}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onIndentChange(1);
+              }}
+            >
+              <IndentIncIcon />
+            </button>
+          </span>
+        </Tooltip>
+        <Tooltip
           title={t('alignIndent.decrease')}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={(e) => {
-            e.stopPropagation();
-            onIndentChange(-1);
-          }}
+          placement="top"
+          mouseLeaveDelay={0}
+          zIndex={Z_INDEX_HIGHEST}
         >
-          <IndentDecIcon />
-        </button>
+          <span className={styles.tipWrap}>
+            <button
+              type="button"
+              className={styles.alignBtn}
+              disabled={disabled || (indentMin ?? indent) <= 0}
+              aria-label={t('alignIndent.decrease')}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onIndentChange(-1);
+              }}
+            >
+              <IndentDecIcon />
+            </button>
+          </span>
+        </Tooltip>
       </div>
     </div>
   );

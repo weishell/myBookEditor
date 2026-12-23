@@ -1,6 +1,5 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Routes, Route, useLocation } from 'react-router-dom';
-import AntdThemeBridge from '@/components/AntdThemeBridge';
 import { InlineToastHost } from '@/components/InlineToast';
 import { AppHeader } from '@/components/AppHeader';
 import { BackToTop } from '@/components/BackToTop/BackToTop';
@@ -91,17 +90,15 @@ function App() {
       <ThemeProvider>
         {/* 光标主题必须放在 ThemeProvider 内部，且要在最外层包裹 */}
         <CursorProvider>
-          <AntdThemeBridge>
-            <EditorProvider>
-              <FindReplaceProvider>
-                <BrowserRouter>
-                  <AppFrame />
-                </BrowserRouter>
-                <FindReplacePanel />
-                <InlineToastHost />
-              </FindReplaceProvider>
-            </EditorProvider>
-          </AntdThemeBridge>
+          <EditorProvider>
+            <FindReplaceProvider>
+              <BrowserRouter>
+                <AppFrame />
+              </BrowserRouter>
+              <FindReplacePanel />
+              <InlineToastHost />
+            </FindReplaceProvider>
+          </EditorProvider>
         </CursorProvider>
       </ThemeProvider>
     </LanguageProvider>

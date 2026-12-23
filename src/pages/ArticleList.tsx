@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, useSyncExternalStore, type DragEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Modal, Pagination } from 'antd';
+import AntdThemeBridge from '@/components/AntdThemeBridge';
 import type { Descendant } from 'slate';
 import {
   ARTICLE_PAGE_SIZE,
@@ -215,155 +216,159 @@ export default function ArticleList({ kind }: { kind: 'category' | 'tag' | 'all'
   };
 
   return (
-    <div
-      className={styles.page}
-      onDragEnter={handleDragEnter}
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
-    >
-      <div className={styles.crumb}>
-        <Link to="/">首页</Link>
-        <span className={styles.crumbSep}>/</span>
-        <span style={{ color: meta.color }}>
-          {kind === 'category'
-            ? `分类 · ${meta.title}`
-            : kind === 'tag'
-              ? `标签 · ${meta.title}`
-              : meta.title}
-        </span>
-      </div>
+    <AntdThemeBridge>
+      <div
+        className={styles.page}
+        onDragEnter={handleDragEnter}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+      >
+        <div className={styles.crumb}>
+          <Link to="/">首页</Link>
+          <span className={styles.crumbSep}>/</span>
+          <span style={{ color: meta.color }}>
+            {kind === 'category'
+              ? `分类 · ${meta.title}`
+              : kind === 'tag'
+                ? `标签 · ${meta.title}`
+                : meta.title}
+          </span>
+        </div>
 
-      <header className={styles.header}>
-        <div className={styles.headerIcon} style={{ background: meta.color }}>
-          {meta.icon}
-        </div>
-        <div>
-          <h1 className={styles.title}>{meta.title}</h1>
-          <p className={styles.subtitle}>
-            {meta.subtitle} · 共 {total} 篇，每页 {pageSize} 篇
-          </p>
-        </div>
-        {writable && (
-          <div className={styles.headerActions}>
-            <button
-              type="button"
-              className={styles.importBtn}
-              disabled={importing}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              {importing ? '导入中…' : '导入文档'}
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".md,.markdown,.docx"
-              hidden
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = '';
-                void handleImportFile(file);
-              }}
-            />
+        <header className={styles.header}>
+          <div className={styles.headerIcon} style={{ background: meta.color }}>
+            {meta.icon}
           </div>
-        )}
-      </header>
-
-      {importStatus && (
-        <div
-          className={importStatus.error ? styles.importError : styles.importStatus}
-          role="status"
-          aria-live="polite"
-        >
-          {importStatus.text}
-          {importStatus.articleId && (
-            <Link className={styles.importLink} to={`/article/${importStatus.articleId}`}>
-              打开文档 →
-            </Link>
-          )}
-        </div>
-      )}
-
-      {actionNotice && (
-        <div
-          className={actionNotice.error ? styles.importError : styles.importStatus}
-          role="status"
-          aria-live="polite"
-        >
-          {actionNotice.text}
-        </div>
-      )}
-
-      {pageArticles.length === 0 ? (
-        <div className={styles.empty}>{kind === 'all' ? '还没有文章' : '该分类下暂时没有文章'}</div>
-      ) : (
-        <>
-          <div className={styles.list}>
-            {pageArticles.map((a) => (
-              <ArticleRow
-                key={a.id}
-                article={a}
-                onRepair={writable ? (article) => void handleRepairCheck(article) : undefined}
-                repairing={repairingId === a.id}
-                onDuplicate={writable ? (article) => void handleDuplicate(article) : undefined}
-                duplicating={duplicatingId === a.id}
-              />
-            ))}
+          <div>
+            <h1 className={styles.title}>{meta.title}</h1>
+            <p className={styles.subtitle}>
+              {meta.subtitle} · 共 {total} 篇，每页 {pageSize} 篇
+            </p>
           </div>
-          {total > pageSize && (
-            <div className={styles.pager}>
-              <Pagination
-                current={page}
-                total={total}
-                pageSize={pageSize}
-                onChange={handlePageChange}
-                showSizeChanger={false}
-                showTotal={(t) => `共 ${t} 篇`}
+          {writable && (
+            <div className={styles.headerActions}>
+              <button
+                type="button"
+                className={styles.importBtn}
+                disabled={importing}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                {importing ? '导入中…' : '导入文档'}
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".md,.markdown,.docx"
+                hidden
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  void handleImportFile(file);
+                }}
               />
             </div>
           )}
-        </>
-      )}
+        </header>
 
-      {dragActive && (
-        <div className={styles.dropOverlay}>
-          <div className={styles.dropCard}>松开鼠标导入 .md / .docx</div>
-        </div>
-      )}
-
-      <Modal
-        open={!!repairTarget}
-        title="修复这篇文档？"
-        okText="修复并保存"
-        cancelText="取消"
-        confirmLoading={repairSaving}
-        onOk={handleRepairConfirm}
-        onCancel={() => {
-          if (!repairSaving) setRepairTarget(null);
-        }}
-      >
-        {repairTarget && (
-          <>
-            <p>
-              检测到「{repairTarget.article.title}」有 {repairTarget.issues.length}{' '}
-              处结构问题，修复后会直接保存到服务器：
-            </p>
-            <ul className={styles.repairIssues}>
-              {repairTarget.issues.slice(0, 8).map((issue, index) => (
-                <li key={`${issue.path}-${index}`}>
-                  <strong>{issue.path}</strong>：{issue.problem}（{issue.fix}）
-                </li>
-              ))}
-            </ul>
-            {repairTarget.issues.length > 8 && (
-              <p className={styles.repairMore}>还有 {repairTarget.issues.length - 8} 处未列出…</p>
+        {importStatus && (
+          <div
+            className={importStatus.error ? styles.importError : styles.importStatus}
+            role="status"
+            aria-live="polite"
+          >
+            {importStatus.text}
+            {importStatus.articleId && (
+              <Link className={styles.importLink} to={`/article/${importStatus.articleId}`}>
+                打开文档 →
+              </Link>
             )}
-            <p className={styles.repairWarning}>
-              修复只能补空节点。如果原文文字已经不在数据里，无法恢复，建议先确认是否有备份。
-            </p>
+          </div>
+        )}
+
+        {actionNotice && (
+          <div
+            className={actionNotice.error ? styles.importError : styles.importStatus}
+            role="status"
+            aria-live="polite"
+          >
+            {actionNotice.text}
+          </div>
+        )}
+
+        {pageArticles.length === 0 ? (
+          <div className={styles.empty}>
+            {kind === 'all' ? '还没有文章' : '该分类下暂时没有文章'}
+          </div>
+        ) : (
+          <>
+            <div className={styles.list}>
+              {pageArticles.map((a) => (
+                <ArticleRow
+                  key={a.id}
+                  article={a}
+                  onRepair={writable ? (article) => void handleRepairCheck(article) : undefined}
+                  repairing={repairingId === a.id}
+                  onDuplicate={writable ? (article) => void handleDuplicate(article) : undefined}
+                  duplicating={duplicatingId === a.id}
+                />
+              ))}
+            </div>
+            {total > pageSize && (
+              <div className={styles.pager}>
+                <Pagination
+                  current={page}
+                  total={total}
+                  pageSize={pageSize}
+                  onChange={handlePageChange}
+                  showSizeChanger={false}
+                  showTotal={(t) => `共 ${t} 篇`}
+                />
+              </div>
+            )}
           </>
         )}
-      </Modal>
-    </div>
+
+        {dragActive && (
+          <div className={styles.dropOverlay}>
+            <div className={styles.dropCard}>松开鼠标导入 .md / .docx</div>
+          </div>
+        )}
+
+        <Modal
+          open={!!repairTarget}
+          title="修复这篇文档？"
+          okText="修复并保存"
+          cancelText="取消"
+          confirmLoading={repairSaving}
+          onOk={handleRepairConfirm}
+          onCancel={() => {
+            if (!repairSaving) setRepairTarget(null);
+          }}
+        >
+          {repairTarget && (
+            <>
+              <p>
+                检测到「{repairTarget.article.title}」有 {repairTarget.issues.length}{' '}
+                处结构问题，修复后会直接保存到服务器：
+              </p>
+              <ul className={styles.repairIssues}>
+                {repairTarget.issues.slice(0, 8).map((issue, index) => (
+                  <li key={`${issue.path}-${index}`}>
+                    <strong>{issue.path}</strong>：{issue.problem}（{issue.fix}）
+                  </li>
+                ))}
+              </ul>
+              {repairTarget.issues.length > 8 && (
+                <p className={styles.repairMore}>还有 {repairTarget.issues.length - 8} 处未列出…</p>
+              )}
+              <p className={styles.repairWarning}>
+                修复只能补空节点。如果原文文字已经不在数据里，无法恢复，建议先确认是否有备份。
+              </p>
+            </>
+          )}
+        </Modal>
+      </div>
+    </AntdThemeBridge>
   );
 }

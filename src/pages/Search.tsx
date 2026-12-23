@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Pagination } from 'antd';
+import AntdThemeBridge from '@/components/AntdThemeBridge';
 import { ARTICLE_PAGE_SIZE, getAllArticles, getCategory, getTag } from '@/data/articles';
 import { getDataState } from '@/data/store';
 import ArticleRow from './ArticleRow';
@@ -85,58 +86,60 @@ export default function Search() {
   };
 
   return (
-    <div className={styles.page}>
-      <div className={styles.crumb}>
-        <Link to="/">首页</Link>
-        <span className={styles.crumbSep}>/</span>
-        <span>搜索</span>
-      </div>
+    <AntdThemeBridge>
+      <div className={styles.page}>
+        <div className={styles.crumb}>
+          <Link to="/">首页</Link>
+          <span className={styles.crumbSep}>/</span>
+          <span>搜索</span>
+        </div>
 
-      <header className={styles.header}>
-        <h1 className={styles.title}>
-          {q ? (
-            <>
-              搜索“<span className={styles.keyword}>{q}</span>”
-            </>
-          ) : (
-            '搜索'
-          )}
-        </h1>
-        <p className={styles.subtitle}>
-          {q
-            ? `找到 ${total} 篇相关文章`
-            : '在顶部搜索框输入关键词，可搜标题、摘要、分类、标签与正文'}
-        </p>
-      </header>
+        <header className={styles.header}>
+          <h1 className={styles.title}>
+            {q ? (
+              <>
+                搜索“<span className={styles.keyword}>{q}</span>”
+              </>
+            ) : (
+              '搜索'
+            )}
+          </h1>
+          <p className={styles.subtitle}>
+            {q
+              ? `找到 ${total} 篇相关文章`
+              : '在顶部搜索框输入关键词，可搜标题、摘要、分类、标签与正文'}
+          </p>
+        </header>
 
-      {q && pageResults.length === 0 ? (
-        <div className={styles.empty}>未找到与“{q}”相关的文章，换个关键词试试</div>
-      ) : (
-        <>
-          <div className={styles.list}>
-            {pageResults.map((a) => (
-              <div key={a.id}>
-                <ArticleRow
-                  article={a}
-                  snippet={'snippet' in a ? String(a.snippet ?? '') || undefined : undefined}
+        {q && pageResults.length === 0 ? (
+          <div className={styles.empty}>未找到与“{q}”相关的文章，换个关键词试试</div>
+        ) : (
+          <>
+            <div className={styles.list}>
+              {pageResults.map((a) => (
+                <div key={a.id}>
+                  <ArticleRow
+                    article={a}
+                    snippet={'snippet' in a ? String(a.snippet ?? '') || undefined : undefined}
+                  />
+                </div>
+              ))}
+            </div>
+            {total > pageSize && (
+              <div className={styles.pager}>
+                <Pagination
+                  current={page}
+                  total={total}
+                  pageSize={pageSize}
+                  onChange={handlePageChange}
+                  showSizeChanger={false}
+                  showTotal={(t) => `共 ${t} 篇`}
                 />
               </div>
-            ))}
-          </div>
-          {total > pageSize && (
-            <div className={styles.pager}>
-              <Pagination
-                current={page}
-                total={total}
-                pageSize={pageSize}
-                onChange={handlePageChange}
-                showSizeChanger={false}
-                showTotal={(t) => `共 ${t} 篇`}
-              />
-            </div>
-          )}
-        </>
-      )}
-    </div>
+            )}
+          </>
+        )}
+      </div>
+    </AntdThemeBridge>
   );
 }

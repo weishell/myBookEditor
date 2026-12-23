@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Modal } from 'antd';
+import AntdThemeBridge from '@/components/AntdThemeBridge';
 import type { Descendant } from 'slate';
 import BookEditor from '@/core';
 import { useEditorMode } from '@/context/EditorContext';
@@ -367,145 +368,147 @@ export default function Article() {
   };
 
   return (
-    <div className={styles.page}>
-      <div className={styles.topBar}>
-        <div className={styles.crumb}>
-          <Link to="/">首页</Link>
-          <span className={styles.crumbSep}>/</span>
-          {cat && (
-            <>
-              <Link to={`/category/${cat.id}`} style={{ color: cat.color }}>
-                {cat.name}
-              </Link>
-              <span className={styles.crumbSep}>/</span>
-            </>
-          )}
-          <span className={styles.crumbCurrent}>正文</span>
-        </div>
-        <div className={styles.actions}>
-          {/* 只读模式没有可写操作：保存提示与删除按钮一并隐藏，导出仍然保留 */}
-          {writable && mode !== 'read' && (
-            <>
-              {saveState !== 'idle' && (
-                <span className={styles.saveHint} data-state={saveState}>
-                  {saveState === 'saving'
-                    ? '保存中…'
-                    : saveState === 'saved'
-                      ? '已保存'
-                      : saveState === 'conflict'
-                        ? '有冲突'
-                        : '保存失败'}
-                </span>
-              )}
-              <button
-                type="button"
-                className={styles.deleteBtn}
-                onClick={() => setConfirmOpen(true)}
-              >
-                删除
-              </button>
-            </>
-          )}
-          <button
-            type="button"
-            className={styles.exportBtn}
-            disabled={exportingMd || !docContent}
-            onClick={handleExportMarkdown}
-          >
-            {exportingMd ? '导出中…' : '导出 Markdown'}
-          </button>
-          <button
-            type="button"
-            className={styles.exportBtn}
-            disabled={exporting || !docContent}
-            onClick={handleExportWord}
-          >
-            {exporting ? '导出中…' : '导出 Word'}
-          </button>
-        </div>
-      </div>
-
-      {exportError && (
-        <div className={styles.exportError} role="alert">
-          导出失败：{exportError}
-        </div>
-      )}
-
-      {/* 保存冲突：另一个窗口改过这篇。两份内容都还在，让用户决定保留哪份 */}
-      {conflict && writable && (
-        <div className={`${styles.draftBar} ${styles.conflictBar}`} role="alert">
-          <span className={`${styles.draftDot} ${styles.conflictDot}`} aria-hidden />
-          <span className={styles.draftText}>
-            这篇文章已在其他窗口被修改。你的版本还留在本机，请选择保留哪一份。
-          </span>
-          <span className={styles.draftActions}>
-            <button type="button" className={styles.draftPrimary} onClick={handleKeepLocal}>
-              保留我的版本
-            </button>
-            <button type="button" className={styles.draftGhost} onClick={handleUseRemote}>
-              使用服务器版本
-            </button>
-          </span>
-        </div>
-      )}
-
-      {/* 本机草稿提示：出现在「上次没存上」时，两个出口都要给——只提示不给出路等于拦路 */}
-      {draft && writable && !conflict && (
-        <div className={styles.draftBar} role="status">
-          <span className={styles.draftDot} aria-hidden />
-          <span className={styles.draftText}>
-            上次编辑没能保存到服务器，已在本机留了一份草稿
-            {draft.savedAt ? `（${formatDraftTime(draft.savedAt)}）` : ''}。
-          </span>
-          <span className={styles.draftActions}>
-            <button type="button" className={styles.draftPrimary} onClick={handleRestoreDraft}>
-              恢复草稿
-            </button>
-            <button type="button" className={styles.draftGhost} onClick={handleDiscardDraft}>
-              丢弃
-            </button>
-          </span>
-        </div>
-      )}
-
-      <div className={styles.editorWrap}>
-        {docContent ? (
-          <BookEditor
-            // key 带 tick：恢复草稿时强制重挂，否则 initialValue 只在首帧生效
-            key={`${article.id}:${restored?.tick ?? 0}`}
-            initialValue={docContent.length ? docContent : EMPTY_DOC}
-            readOnly={mode === 'read' || !writable}
-            persistKey=""
-            commentKey={article.id}
-            onSave={handleSave}
-          />
-        ) : loadError ? (
-          <div className={styles.stateBox}>
-            <p>正文加载失败：{loadError}</p>
-            <p className={styles.stateHint}>确认本地 API 已启动（pnpm dev:server）</p>
+    <AntdThemeBridge>
+      <div className={styles.page}>
+        <div className={styles.topBar}>
+          <div className={styles.crumb}>
+            <Link to="/">首页</Link>
+            <span className={styles.crumbSep}>/</span>
+            {cat && (
+              <>
+                <Link to={`/category/${cat.id}`} style={{ color: cat.color }}>
+                  {cat.name}
+                </Link>
+                <span className={styles.crumbSep}>/</span>
+              </>
+            )}
+            <span className={styles.crumbCurrent}>正文</span>
           </div>
-        ) : (
-          <div className={styles.stateBox}>正文加载中…</div>
+          <div className={styles.actions}>
+            {/* 只读模式没有可写操作：保存提示与删除按钮一并隐藏，导出仍然保留 */}
+            {writable && mode !== 'read' && (
+              <>
+                {saveState !== 'idle' && (
+                  <span className={styles.saveHint} data-state={saveState}>
+                    {saveState === 'saving'
+                      ? '保存中…'
+                      : saveState === 'saved'
+                        ? '已保存'
+                        : saveState === 'conflict'
+                          ? '有冲突'
+                          : '保存失败'}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className={styles.deleteBtn}
+                  onClick={() => setConfirmOpen(true)}
+                >
+                  删除
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              className={styles.exportBtn}
+              disabled={exportingMd || !docContent}
+              onClick={handleExportMarkdown}
+            >
+              {exportingMd ? '导出中…' : '导出 Markdown'}
+            </button>
+            <button
+              type="button"
+              className={styles.exportBtn}
+              disabled={exporting || !docContent}
+              onClick={handleExportWord}
+            >
+              {exporting ? '导出中…' : '导出 Word'}
+            </button>
+          </div>
+        </div>
+
+        {exportError && (
+          <div className={styles.exportError} role="alert">
+            导出失败：{exportError}
+          </div>
         )}
+
+        {/* 保存冲突：另一个窗口改过这篇。两份内容都还在，让用户决定保留哪份 */}
+        {conflict && writable && (
+          <div className={`${styles.draftBar} ${styles.conflictBar}`} role="alert">
+            <span className={`${styles.draftDot} ${styles.conflictDot}`} aria-hidden />
+            <span className={styles.draftText}>
+              这篇文章已在其他窗口被修改。你的版本还留在本机，请选择保留哪一份。
+            </span>
+            <span className={styles.draftActions}>
+              <button type="button" className={styles.draftPrimary} onClick={handleKeepLocal}>
+                保留我的版本
+              </button>
+              <button type="button" className={styles.draftGhost} onClick={handleUseRemote}>
+                使用服务器版本
+              </button>
+            </span>
+          </div>
+        )}
+
+        {/* 本机草稿提示：出现在「上次没存上」时，两个出口都要给——只提示不给出路等于拦路 */}
+        {draft && writable && !conflict && (
+          <div className={styles.draftBar} role="status">
+            <span className={styles.draftDot} aria-hidden />
+            <span className={styles.draftText}>
+              上次编辑没能保存到服务器，已在本机留了一份草稿
+              {draft.savedAt ? `（${formatDraftTime(draft.savedAt)}）` : ''}。
+            </span>
+            <span className={styles.draftActions}>
+              <button type="button" className={styles.draftPrimary} onClick={handleRestoreDraft}>
+                恢复草稿
+              </button>
+              <button type="button" className={styles.draftGhost} onClick={handleDiscardDraft}>
+                丢弃
+              </button>
+            </span>
+          </div>
+        )}
+
+        <div className={styles.editorWrap}>
+          {docContent ? (
+            <BookEditor
+              // key 带 tick：恢复草稿时强制重挂，否则 initialValue 只在首帧生效
+              key={`${article.id}:${restored?.tick ?? 0}`}
+              initialValue={docContent.length ? docContent : EMPTY_DOC}
+              readOnly={mode === 'read' || !writable}
+              persistKey=""
+              commentKey={article.id}
+              onSave={handleSave}
+            />
+          ) : loadError ? (
+            <div className={styles.stateBox}>
+              <p>正文加载失败：{loadError}</p>
+              <p className={styles.stateHint}>确认本地 API 已启动（pnpm dev:server）</p>
+            </div>
+          ) : (
+            <div className={styles.stateBox}>正文加载中…</div>
+          )}
+        </div>
+
+        <nav className={styles.docNav} aria-label="相邻文档">
+          <NeighborCard direction="prev" article={prev} />
+          <NeighborCard direction="next" article={next} />
+        </nav>
+
+        <Modal
+          open={confirmOpen}
+          title="删除这篇文档？"
+          okText="删除"
+          cancelText="取消"
+          okButtonProps={{ danger: true }}
+          confirmLoading={deleting}
+          onOk={handleDelete}
+          onCancel={() => setConfirmOpen(false)}
+        >
+          <p>文件会被移到回收站（data/.trash/），可在顶部「回收站」里恢复。</p>
+        </Modal>
       </div>
-
-      <nav className={styles.docNav} aria-label="相邻文档">
-        <NeighborCard direction="prev" article={prev} />
-        <NeighborCard direction="next" article={next} />
-      </nav>
-
-      <Modal
-        open={confirmOpen}
-        title="删除这篇文档？"
-        okText="删除"
-        cancelText="取消"
-        okButtonProps={{ danger: true }}
-        confirmLoading={deleting}
-        onOk={handleDelete}
-        onCancel={() => setConfirmOpen(false)}
-      >
-        <p>文件会被移到回收站（data/.trash/），可在顶部「回收站」里恢复。</p>
-      </Modal>
-    </div>
+    </AntdThemeBridge>
   );
 }
