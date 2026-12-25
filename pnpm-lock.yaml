@@ -29,11 +29,11 @@ importers:
         specifier: ^0.4.1
         version: 0.4.1
       drawui-core:
-        specifier: 0.14.0
-        version: 0.14.0
+        specifier: 0.15.0
+        version: 0.15.0
       drawui-react:
-        specifier: 0.14.0
-        version: 0.14.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+        specifier: 0.15.0
+        version: 0.15.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       echarts:
         specifier: ^6.1.0
         version: 6.1.0
@@ -1464,14 +1464,14 @@ packages:
     resolution: {integrity: sha512-fAfSwHxuZMad4f3c8A58mATZIv9SV4bm2rDBoFHvUaGdeT06SvJpLY0Q+eJAvCNCnIISQr1Hmu740y83WJa77w==}
     engines: {node: '>=16'}
 
-  drawui-core@0.14.0:
-    resolution: {integrity: sha512-A2vZofdH/ig/a1J8uZa/oJJKkSTVW6tPwB3y70sNE6FUOVpq4GVPIMN0vreGzh9pBS6qIZT0VxBro8yxjuHyzA==}
+  drawui-core@0.15.0:
+    resolution: {integrity: sha512-1cW+ghZKdlbDsybQ1TPs8ebKztlUG4rqGsxyR3QMBAxq1vcjdylnFFuFa11DueeGUGaOa2ZoMniM5KzC6n6Hxg==}
 
-  drawui-react@0.14.0:
-    resolution: {integrity: sha512-6uvHbLqWp+jP1mQdx45dkp9m/y78Vv6lCPh/r2Qj8FIeCOBdYlR0QeyNZx0ib4mr3fsgbixYzCJjHHlDGEIMMw==}
+  drawui-react@0.15.0:
+    resolution: {integrity: sha512-5MiLGIPeFvi+dN3gW7N/i+dTQeAoRRP6hsV/vffD6o9uDRUqyKZcK+qbO2WHHaud2EozifrSaMhbAGQoPhgEQA==}
     peerDependencies:
-      react: ^18.3.1
-      react-dom: ^18.3.1
+      react: ^18.3.1 || ^19.0.0
+      react-dom: ^18.3.1 || ^19.0.0
 
   duck@0.1.12:
     resolution: {integrity: sha512-wkctla1O6VfP89gQ+J/yDesM0S7B7XLXjKGzXxMDVFg7uEn706niAtyYovKbyq1oT9YwDcly721/iUWoc8MVRg==}
@@ -3967,11 +3967,11 @@ snapshots:
       fflate: 0.8.3
       nanoid: 6.0.2
 
-  drawui-core@0.14.0: {}
+  drawui-core@0.15.0: {}
 
-  drawui-react@0.14.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0):
+  drawui-react@0.15.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0):
     dependencies:
-      drawui-core: 0.14.0
+      drawui-core: 0.15.0
       react: 19.3.0
       react-dom: 19.3.0(react@19.3.0)
 
